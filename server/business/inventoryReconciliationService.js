@@ -3,7 +3,7 @@
 const Product = require('../model/product');
 const InventoryMovement = require('../model/inventoryMovement');
 const pagination = require('../services/adminPagination');
-const { pagination: paginationSchema, parse } = require('../validation/schemas');
+const {pagination: paginationSchema} = require('../validation/schemas');
 
 const POSITIVE_MOVEMENT_TYPES = new Set(['SALDO_INICIAL', 'ENTRADA', 'LIBERACION', 'DEVOLUCION']);
 const NEGATIVE_MOVEMENT_TYPES = new Set(['RESERVA', 'DANO']);
@@ -136,7 +136,7 @@ function conditionalDelta(type) {
 }
 
 async function reconcile(query = {}) {
-    const filters = parse(paginationSchema, query);
+    const filters = paginationSchema.parse(query);
     const { page, limit } = pagination.requested(filters, 25);
     const totalItems = await Product.countDocuments({});
     const metadata = pagination.metadata(page, limit, totalItems);

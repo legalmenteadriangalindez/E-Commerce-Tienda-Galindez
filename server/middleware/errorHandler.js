@@ -38,6 +38,7 @@ module.exports = (error, req, res, next) => {
             type: error.name,
             code: error.code,
             message: typeof error.message === 'string' ? error.message.slice(0, 500) : undefined,
+            stack: typeof error.stack === 'string' ? error.stack : undefined,
             provider: error.providerDiagnostics?.provider === 'cloudinary' ? 'cloudinary' : undefined,
             providerStatus: Number.isInteger(error.providerDiagnostics?.status)
                 ? error.providerDiagnostics.status
