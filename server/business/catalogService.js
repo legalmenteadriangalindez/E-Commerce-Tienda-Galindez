@@ -33,8 +33,8 @@ async function buildSearchFilter(value) {
 
     const pattern = new RegExp(escapeRegex(search), 'i');
     const [brandIds, categoryIds] = await Promise.all([
-        Brand.find({ nombre: pattern }).distinct('_id'),
-        Category.find({ nombre: pattern }).distinct('_id'),
+        Brand.find({ nombre: pattern, activo: { $ne: false } }).distinct('_id'),
+        Category.find({ nombre: pattern, activo: { $ne: false } }).distinct('_id'),
     ]);
 
     return {
@@ -72,6 +72,7 @@ async function listPublic(options = {}) {
     const [category, brand] = await Promise.all([
         categoryName
             ? Category.findOne({
+                  activo: { $ne: false },
                   nombre: new RegExp(`^${escapeRegex(categoryName)}$`, 'i'),
               })
                   .select('_id')
@@ -79,6 +80,7 @@ async function listPublic(options = {}) {
             : null,
         brandName
             ? Brand.findOne({
+                  activo: { $ne: false },
                   nombre: new RegExp(`^${escapeRegex(brandName)}$`, 'i'),
               })
                   .select('_id')
