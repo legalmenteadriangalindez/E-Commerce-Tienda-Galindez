@@ -2,6 +2,12 @@ const mongoose = require('mongoose');
 
 var schema = new mongoose.Schema({
     authVersion: { type: Number, default: 0 },
+    // Las semillas TOTP se cifran antes de persistirse. Los códigos de
+    // recuperación se guardan como hashes y se consumen de forma atómica.
+    mfaEnabled: { type: Boolean, default: false, select: false },
+    mfaSecretEncrypted: { type: String, select: false },
+    mfaRecoveryCodeHashes: { type: [String], default: [], select: false },
+    mfaLastStep: { type: Number, select: false },
     verificationCodeHash: { type: String, select: false },
     verificationSentAt: Date,
     resetPasswordHash: { type: String, select: false },

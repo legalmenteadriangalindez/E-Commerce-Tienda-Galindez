@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Códigos de recuperación · Tienda Galindez</title>
+    <link rel="stylesheet" href="/css/core/theme.css">
+    <link rel="stylesheet" href="/css/core/reset.css">
+    <link rel="stylesheet" href="/css/core/layout.css">
+    <link rel="stylesheet" href="/css/components/ui.css">
+    <link rel="stylesheet" href="/css/commerce.css">
+</head>
+<body>
+<main class="commerce-panel">
+    <article class="commerce-card" aria-labelledby="recovery-title">
+        <h1 id="recovery-title">Guarda tus códigos de recuperación</h1>
+        <p>Se muestran una sola vez. Guarda estos códigos en un lugar seguro; cada uno sirve para un solo inicio de sesión.</p>
+        <ul>
+            <% codes.forEach((code) => { %><li><code><%= code %></code></li><% }) %>
+        </ul>
+        <p>Al continuar, no volverán a mostrarse.</p>
+        <a href="<%= continuePath %>">Continuar al panel</a>
+    </article>
+</main>
+</body>
+</html>

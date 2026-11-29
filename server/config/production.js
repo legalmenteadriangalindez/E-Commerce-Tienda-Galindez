@@ -102,6 +102,12 @@ function validateEnvironment(env = process.env) {
     if (env.NODE_ENV === 'production') {
         errors.push(...validateProductionSettings(env));
     }
+    if (env.MFA_ENCRYPTION_KEY && Buffer.byteLength(env.MFA_ENCRYPTION_KEY, 'utf8') < 32) {
+        errors.push('MFA_ENCRYPTION_KEY debe tener al menos 32 bytes.');
+    }
+    if (env.NODE_ENV === 'production' && env.MFA_ENCRYPTION_KEY && EXAMPLE_SECRET_PATTERN.test(env.MFA_ENCRYPTION_KEY)) {
+        errors.push('Reemplaza MFA_ENCRYPTION_KEY por un secreto aleatorio.');
+    }
     if (env.PAYMENTS_ENABLED === 'true') {
         errors.push(...validatePaymentSettings(env));
     }

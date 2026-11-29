@@ -22,7 +22,7 @@ Abre `http://localhost:3000`. No necesitas Docker ni instalar MongoDB para desar
 Si acabas de clonar, copia `.env.example` a `.env`, completa `MONGO_URI` y genera `SESSION_SECRET` con:
 
 ```powershell
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+node -e "const c=require('crypto'); console.log('SESSION_SECRET='+c.randomBytes(48).toString('hex')); console.log('MFA_ENCRYPTION_KEY='+c.randomBytes(48).toString('hex'))"
 npm run seed:local
 ```
 
@@ -83,7 +83,7 @@ El segundo comando solo debe ejecutarse después de crear y comprobar una copia 
 | Integridad contable      | La única ruta de escritura de pedidos, ventas y detalles es `commerceService`. Los controladores antiguos de venta/detalle son de solo lectura y sus operaciones directas de crear, editar o eliminar están bloqueadas con `409`.                                                                                                                    |
 | Entrega                  | Solo permite PAGADA → PREPARANDO → ENVIADA → ENTREGADA, con pago y stock confirmados. El administrador asigna el repartidor y el repartidor solo actualiza pedidos que le pertenecen.                                                                                                                                                                |
 | Archivos                 | Nuevas fotos en MongoDB GridFS, convertidas a WEBP, sin metadatos y con límites de tamaño. Las fotos incluidas en Git siguen funcionando.                                                                                                                                                                                                            |
-| Cuentas                  | Contraseñas nuevas de al menos 12 caracteres, códigos con hash y consumo atómico, recuperación por enlace de un uso y revocación de sesiones.                                                                                                                                                                                                        |
+| Cuentas                  | Contraseñas nuevas de al menos 12 caracteres, verificación MFA para cuentas con acceso administrativo, códigos de recuperación de un solo uso, recuperación por enlace y revocación de sesiones.                                                                                                                                                       |
 | Seguridad                | CSRF también con archivos, límites de intentos en MongoDB, CSP con nonce, cookies seguras y errores sin detalles internos.                                                                                                                                                                                                                           |
 | Contrato API             | `/api` y las rutas JSON del carrito responden `{ success, data, error, requestId }`; los errores de validación incluyen detalles por campo sin exponer datos internos.                                                                                                                                                                               |
 | Calidad                  | ESLint, Prettier y las pruebas se ejecutan obligatoriamente en GitHub Actions para Node 22 y 24 antes de aceptar cambios en `main`.                                                                                                                                                                                                                  |
@@ -107,6 +107,7 @@ El archivo `render.yaml` permite crear un servicio Node. Para tu servicio ya exi
 | BASE_URL                   | Tu origen HTTPS público, sin rutas ni barra final               |
 | MONGO_URI                  | URI de Atlas con base exclusiva de producción                   |
 | SESSION_SECRET             | Secreto aleatorio distinto del local, de al menos 32 caracteres |
+| MFA_ENCRYPTION_KEY          | Secreto aleatorio independiente recomendado (mínimo 32 bytes) para las semillas MFA |
 | BREVO_API_KEY / EMAIL_USER | Clave válida y remitente verificado                             |
 | PAYMENTS_ENABLED           | `false` hasta completar las pruebas de pago                     |
 | WOMPI_ENV                  | `sandbox` para pruebas, `production` para cobros reales         |
@@ -118,6 +119,10 @@ MongoDB y las sesiones. El contexto también excluye `.env`, `.git`, `node_modul
 y logs mediante `.dockerignore`.
 
 Configura además las cuatro claves `WOMPI_PUBLIC_KEY`, `WOMPI_PRIVATE_KEY`, `WOMPI_INTEGRITY_KEY` y `WOMPI_EVENTS_KEY` del mismo entorno. No uses `LOCAL_ADMIN_PASSWORD` en Render. No subas `.env`, `config.env` ni `node_modules` a Git.
+
+En el siguiente inicio de sesión, cada cuenta con acceso al panel administrativo deberá activar una aplicación TOTP con su contraseña actual y guardar los códigos de recuperación. Los clientes y repartidores conservan su flujo de inicio de sesión habitual.
+
+Conserva `MFA_ENCRYPTION_KEY` en el gestor de secretos y en un respaldo seguro separado de MongoDB. Si no la configuras, la aplicación deriva la clave de cifrado de `SESSION_SECRET`; en ese caso, cambiar `SESSION_SECRET` obliga a los administradores a volver a enrolarse. Si se pierde una clave MFA independiente, las semillas cifradas no se podrán recuperar.
 
 ### Mantenimiento programado
 
@@ -145,7 +150,7 @@ Para probarlo en local, ejecuta `npm run maintenance` con las variables apuntand
 
 ### Diagnóstico temporal de formularios CSRF
 
-Si un formulario con imagen devuelve `403`, configura temporalmente `CSRF_DEBUG_LOGS=true` en Render y reproduce la operación. Los logs mostrarán la ruta, `requestId`, presencia y longitud de los tokens, cookie de sesión, origen y etapa del parser; nunca imprimen el token ni la cookie. La página HTML del error también muestra esos metadatos y el encabezado `X-CSRF-Reason`. Después de identificar el problema, vuelve a `false` o elimina la variable.
+Si un formulario con imagen devuelve `403`, revisa los logs del servidor: registran la ruta, `requestId`, presencia y longitud de los tokens, cookie de sesión, origen y etapa del parser; nunca imprimen valores de tokens ni cookies. Para añadir temporalmente esos metadatos a la respuesta y mostrar `X-CSRF-Reason`, configura `CSRF_DEBUG_LOGS=true` en Render y reproduce la operación. El visitante ve por defecto un error genérico y el `requestId`. Después de identificar el problema, vuelve a `false` o elimina la variable.
 
 El workflow de GitHub Actions corre separado del servicio web, así que el mantenimiento puede ejecutarse aunque el servicio de Render esté suspendido, siempre que el workflow siga habilitado y sus secretos estén configurados. Revisa también memoria, almacenamiento de Atlas y límites del plan. Las imágenes nuevas consumen espacio de MongoDB, no del disco efímero de Render.
 

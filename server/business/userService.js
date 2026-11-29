@@ -48,7 +48,7 @@ async function create(input, actor) {
     const user = await repository.create({
         nombre,
         email,
-        password: await bcrypt.hash(password, 10),
+        password: await bcrypt.hash(password, 12),
         telefono,
         cedula,
         genero,
@@ -133,7 +133,7 @@ async function update(id, input, actor) {
         if (!accounts.validPassword(body.password)) {
             throw new BusinessError('La contraseña debe tener al menos 12 caracteres (máximo 72 bytes).', 400);
         }
-        updateData.password = await bcrypt.hash(body.password, 10);
+        updateData.password = await bcrypt.hash(body.password, 12);
     }
     if (body.email && !updateData.email) throw new BusinessError('Correo inválido.', 400);
     if (updateData.email && current.email.toLowerCase() !== updateData.email) {

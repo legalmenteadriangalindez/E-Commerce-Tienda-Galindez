@@ -166,15 +166,16 @@ function allowedOrigin(req, origin) {
 
 function rejectRequest(req, res, reason = 'unknown', extra = {}) {
     const diagnostics = requestDiagnostics(req, { ...extra, status: 403, reason });
+    const exposedDiagnostics = debugLogsEnabled() ? diagnostics : undefined;
     logCsrf('csrf_rejected', diagnostics);
-    res.set('X-CSRF-Reason', reason);
+    if (debugLogsEnabled()) res.set('X-CSRF-Reason', reason);
 
     if ((req.originalUrl || req.path).startsWith('/api/')) {
         return res.status(403).json({
             success: false,
             message: 'Token CSRF inválido o ausente',
             requestId: req.requestId || '',
-            diagnostics,
+            ...(exposedDiagnostics ? { diagnostics: exposedDiagnostics } : {}),
         });
     }
 
@@ -182,7 +183,7 @@ function rejectRequest(req, res, reason = 'unknown', extra = {}) {
         message: CSRF_ERROR_MESSAGE,
         requestId: req.requestId || '',
         status: 403,
-        diagnostics,
+        diagnostics: exposedDiagnostics,
     });
 }
 
@@ -229,12 +230,13 @@ function csrfProtection(req, res, next) {
             stage: 'global_middleware',
             reason: 'session_unavailable',
         });
+        const exposedDiagnostics = debugLogsEnabled() ? diagnostics : undefined;
         logCsrf('csrf_rejected', diagnostics);
         return res.status(503).render('error', {
             message: 'No hay una sesión disponible. Inténtalo de nuevo.',
             requestId: req.requestId || '',
             status: 503,
-            diagnostics,
+            diagnostics: exposedDiagnostics,
         });
     }
 

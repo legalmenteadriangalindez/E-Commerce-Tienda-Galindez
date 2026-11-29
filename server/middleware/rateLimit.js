@@ -58,16 +58,14 @@ function createRateLimiter(policies, message) {
                 const identity =
                     policy.by === 'user'
                         ? String(req.usuarioActual?._id || req.session?.user?._id || ip)
+                        : policy.by === 'mfa'
+                          ? String(req.session?.adminMfaChallenge?.userId || req.session?.user?._id || ip)
                         : policy.by === 'ip'
                           ? ip
                           : email === 'sin-correo'
                             ? `${ip}:sin-correo`
                             : email;
                 const id = createBucketId(policy.scope, identity, windowNumber);
-
-                if (policy.scope === 'login-account') {
-                    req.loginRateLimitBucketId = id;
-                }
 
                 const bucket = await incrementBucket(id, expiresAt);
 
@@ -77,14 +75,6 @@ function createRateLimiter(policies, message) {
                     res.set('Retry-After', String(retryAfter));
                     return res.status(429).send(message);
                 }
-            }
-
-            if (req.loginRateLimitBucketId) {
-                req.clearLoginAccountLimit = async () => {
-                    await RateLimitBucket.deleteOne({
-                        _id: req.loginRateLimitBucketId,
-                    });
-                };
             }
 
             return next();
@@ -98,12 +88,37 @@ function createRateLimiter(policies, message) {
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
-exports.loginLimiter = createRateLimiter(
-    [
-        { scope: 'login-ip', by: 'ip', limit: 30, windowMs: 15 * MINUTE },
-        { scope: 'login-account', by: 'account', limit: 5, windowMs: 15 * MINUTE },
-    ],
+const loginIpLimiter = createRateLimiter(
+    [{ scope: 'login-ip', by: 'ip', limit: 30, windowMs: 15 * MINUTE }],
     'Demasiados intentos de inicio de sesión. Espera unos minutos e inténtalo de nuevo.'
+);
+
+exports.loginLimiter = (req, res, next) =>
+    loginIpLimiter(req, res, () => {
+        // El contador por cuenta solo aumenta tras una contraseña incorrecta.
+        // Así una ráfaga dirigida al correo de otra persona no bloquea un
+        // acceso con credenciales válidas.
+        const email = getEmail(req) || `${getIp(req)}:sin-correo`;
+        const windowNumber = Math.floor(Date.now() / (15 * MINUTE));
+        const expiresAt = new Date((windowNumber + 1) * 15 * MINUTE);
+        const id = createBucketId('login-account', email, windowNumber);
+
+        req.recordLoginFailure = async () => {
+            const bucket = await incrementBucket(id, expiresAt);
+            return Boolean(bucket && bucket.hits > 5);
+        };
+        req.clearLoginAccountLimit = async () => {
+            await RateLimitBucket.deleteOne({ _id: id });
+        };
+        return next();
+    });
+
+exports.adminMfaLimiter = createRateLimiter(
+    [
+        { scope: 'admin-mfa-ip', by: 'ip', limit: 40, windowMs: 15 * MINUTE },
+        { scope: 'admin-mfa-challenge', by: 'mfa', limit: 12, windowMs: 15 * MINUTE },
+    ],
+    'Demasiados intentos de verificación. Inicia sesión de nuevo más tarde.'
 );
 
 exports.registrationLimiter = createRateLimiter(

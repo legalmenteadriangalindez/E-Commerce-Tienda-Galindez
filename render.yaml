@@ -17,6 +17,8 @@ services:
             sync: false
           - key: SESSION_SECRET
             generateValue: true
+          - key: MFA_ENCRYPTION_KEY
+            generateValue: true
           - key: BREVO_API_KEY
             sync: false
           - key: EMAIL_USER

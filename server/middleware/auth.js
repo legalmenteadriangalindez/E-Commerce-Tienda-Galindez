@@ -74,10 +74,29 @@ function verificarAcceso(rolRequerido = null, api = false, permisoRequerido = nu
                     permisos,
                 },
             };
+            if (req.session.user.adminMfaVerified === true) datosSesion.adminMfaVerified = true;
 
             // Actualizar datos antiguos de sesión
             if (JSON.stringify(req.session.user) !== JSON.stringify(datosSesion)) {
                 req.session.user = datosSesion;
+            }
+
+            // Toda ruta protegida por permisos administrativos exige completar
+            // MFA. Las páginas de configuración/verificación usan un guardia
+            // propio para que una sesión previa pueda enrolarse sin abrir el panel.
+            if (
+                permisoRequerido &&
+                permissions.includes(PERMISSIONS.ADMIN_ACCESS) &&
+                req.session.user.adminMfaVerified !== true
+            ) {
+                if (api) {
+                    return res.status(403).json({
+                        success: false,
+                        code: 'MFA_REQUIRED',
+                        message: 'Completa la verificación de tu cuenta administrativa.',
+                    });
+                }
+                return res.redirect('/admin/mfa/setup');
             }
 
             // Comprobar el rol ACTUAL de MongoDB

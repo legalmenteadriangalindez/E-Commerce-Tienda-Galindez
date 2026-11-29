@@ -8,7 +8,7 @@ Requisitos: Node.js 22.23.4 o una revisión actualizada de Node 24, npm y una ba
 
 1. Clona el repositorio y abre su carpeta en VS Code.
 2. Copia `.env.example` a `.env` si todavía no tienes uno.
-3. Completa `MONGO_URI` con una base de desarrollo y cambia `SESSION_SECRET` por un secreto aleatorio.
+3. Completa `MONGO_URI` con una base de desarrollo y cambia `SESSION_SECRET` y `MFA_ENCRYPTION_KEY` por secretos aleatorios distintos.
 4. Ejecuta:
 
 ```powershell

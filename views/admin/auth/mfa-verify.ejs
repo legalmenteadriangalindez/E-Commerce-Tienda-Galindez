@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Verificación administrativa · Tienda Galindez</title>
+    <link rel="stylesheet" href="/css/core/theme.css">
+    <link rel="stylesheet" href="/css/core/reset.css">
+    <link rel="stylesheet" href="/css/core/layout.css">
+    <link rel="stylesheet" href="/css/components/ui.css">
+    <link rel="stylesheet" href="/css/commerce.css">
+</head>
+<body>
+<main class="commerce-panel">
+    <article class="commerce-card" aria-labelledby="mfa-title">
+        <h1 id="mfa-title">Verifica tu identidad</h1>
+        <p>Ingresa el código de tu aplicación de autenticación o un código de recuperación para <strong><%= email %></strong>.</p>
+        <% if (message) { %><p role="alert"><%= message %></p><% } %>
+        <form action="/admin/mfa/verify" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label for="mfa-code">Código</label>
+            <input id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="40" autofocus>
+            <button type="submit">Continuar</button>
+        </form>
+    </article>
+</main>
+</body>
+</html>

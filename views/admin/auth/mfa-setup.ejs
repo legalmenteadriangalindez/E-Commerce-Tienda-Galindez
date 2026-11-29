@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Proteger cuenta administrativa · Tienda Galindez</title>
+    <link rel="stylesheet" href="/css/core/theme.css">
+    <link rel="stylesheet" href="/css/core/reset.css">
+    <link rel="stylesheet" href="/css/core/layout.css">
+    <link rel="stylesheet" href="/css/components/ui.css">
+    <link rel="stylesheet" href="/css/commerce.css">
+</head>
+<body>
+<main class="commerce-panel">
+    <article class="commerce-card" aria-labelledby="mfa-title">
+        <h1 id="mfa-title">Protege tu cuenta administrativa</h1>
+        <p>Configura una aplicación de autenticación para <strong><%= email %></strong>. Este paso solo afecta a cuentas con acceso al panel.</p>
+        <% if (message) { %><p role="alert"><%= message %></p><% } %>
+        <% if (secret) { %>
+            <ol>
+                <li>En tu aplicación de autenticación, añade una cuenta manualmente.</li>
+                <li>Usa el tipo basado en tiempo (TOTP), emisor <strong>Tienda Galindez</strong> y esta clave:</li>
+            </ol>
+            <p><code><%= secret %></code></p>
+            <p>Confirma la configuración con el código de seis dígitos que muestra la aplicación.</p>
+            <form action="/admin/mfa/setup" method="post">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <label for="mfa-password">Contraseña actual</label>
+                <input id="mfa-password" name="currentPassword" type="password" autocomplete="current-password" required maxlength="72">
+                <label for="mfa-code">Código de autenticación</label>
+                <input id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+                <button type="submit">Activar verificación en dos pasos</button>
+            </form>
+        <% } %>
+    </article>
+</main>
+</body>
+</html>

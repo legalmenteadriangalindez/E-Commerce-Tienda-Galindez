@@ -65,6 +65,15 @@ const changePassword = z
         _csrf: optionalText(200),
     })
     .strict();
+const adminMfaSetup = z.object({
+    currentPassword: z.string().min(1).max(72),
+    code: z.string().regex(/^\d{6}$/),
+    _csrf: optionalText(200),
+}).strict();
+const adminMfaVerify = z.object({
+    code: z.string().trim().regex(/^(?:\d{6}|[A-Fa-f\d\s-]{12,40})$/),
+    _csrf: optionalText(200),
+}).strict();
 
 const category = passthrough({ nombre: text(100).min(1) });
 const provider = passthrough({
@@ -243,6 +252,8 @@ module.exports = {
     forgotPassword,
     resetPassword,
     changePassword,
+    adminMfaSetup,
+    adminMfaVerify,
     category,
     provider,
     brand,
