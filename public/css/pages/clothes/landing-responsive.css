@@ -150,29 +150,35 @@
 
     .category-grid {
         display: grid;
-
-        grid-template-columns: repeat(2, 1fr);
-
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
+        width: 100%;
+    }
+
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        width: 100%;
+    }
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        width: 100%;
     }
 
     /* TARJETAS */
 
-    .category-card {
-        height: 140px;
+.category-card {
+    min-width: 0;
+    height: 140px;
 
-        font-size: 0.9rem;
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 12px;
 
-        text-align: center;
-
-        padding: 15px;
-    }
-
-    /* ÚLTIMA CATEGORÍA OCUPA TODO EL ANCHO */
-
-    .category-card:last-child {
-        grid-column: 1 / -1;
-
-        height: 120px;
-    }
+    overflow-wrap: anywhere;
 }
+
+
