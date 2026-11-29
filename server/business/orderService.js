@@ -53,14 +53,32 @@ async function assertDealerCanChangeOrder(order, dealer, actorId, session) {
     }
 }
 
-function attachDeliveryProof(order, state, dealer, actorId, proofPhotoUrl) {
+function attachDeliveryProof(order, state, dealer, actorId, proofPhoto) {
     if (!dealer || state !== 'ENTREGADA') return;
-    if (!media.idFromUrl(proofPhotoUrl)) {
-        throw new commerce.CommerceError('Debes adjuntar una foto como comprobante antes de marcar la entrega.', 400);
+
+    const mediaId = proofPhoto?.id;
+    const fotoUrl = proofPhoto?.url;
+    const parsedId = media.idFromUrl(fotoUrl);
+
+    const expectedUrl = mediaId
+        ? `/private-media/delivery-proof/${mediaId}.webp`
+        : '';
+
+    if (
+        !mediaId ||
+        !parsedId ||
+        String(parsedId) !== String(mediaId) ||
+        fotoUrl !== expectedUrl
+    ) {
+        throw new commerce.CommerceError(
+            'Debes adjuntar una foto como comprobante antes de marcar la entrega.',
+            400
+        );
     }
 
     order.comprobanteEntrega = {
-        fotoUrl: proofPhotoUrl,
+        mediaId,
+        fotoUrl,
         cargadaEn: new Date(),
         cargadaPor: actorId,
     };
@@ -209,7 +227,7 @@ async function findRetryablePaymentOrder(id, userId, wompiMethods) {
     });
 }
 
-async function changeState(id, state, actorId, dealer = false, note = '', cashConfirmed = false, proofPhotoUrl = '') {
+async function changeState(id, state, actorId, dealer = false, note = '', cashConfirmed = false, proofPhoto = null) {
     if (!mongoose.isObjectIdOrHexString(id)) throw new commerce.CommerceError('Pedido inválido.');
     return mongoose.connection.transaction(async (session) => {
         const order = await Order.findById(id).session(session);
@@ -219,7 +237,7 @@ async function changeState(id, state, actorId, dealer = false, note = '', cashCo
         await assertDealerCanChangeOrder(order, dealer, actorId, session);
         if (state === order.estado) return order;
 
-        attachDeliveryProof(order, state, dealer, actorId, proofPhotoUrl);
+        attachDeliveryProof(order, state, dealer, actorId, proofPhoto);
 
         let payingAtDelivery = false;
         if (state === 'CANCELADA' && !dealer) {

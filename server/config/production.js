@@ -2,6 +2,25 @@ const EXAMPLE_SECRET_PATTERN = /local-only|change-this|cambiar|example|123456789
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WOMPI_SECRET_NAMES = ['WOMPI_INTEGRITY_KEY', 'WOMPI_EVENTS_KEY'];
 const SHIPPING_VARIABLES = ['SHIPPING_PRICE', 'FREE_SHIPPING_FROM'];
+const CLOUDINARY_VARIABLES = [
+    'CLOUDINARY_CLOUD_NAME',
+    'CLOUDINARY_API_KEY',
+    'CLOUDINARY_API_SECRET',
+];
+
+function validateCloudinarySettings(env) {
+    const configured = CLOUDINARY_VARIABLES.filter(
+        (name) => typeof env[name] === 'string' && env[name].trim()
+    ).length;
+
+    if (configured !== 0 && configured !== CLOUDINARY_VARIABLES.length) {
+        return [
+            'Configura las tres variables de Cloudinary o déjalas todas vacías para utilizar GridFS.',
+        ];
+    }
+
+    return [];
+}
 
 function isPublicHttpsOrigin(value) {
     try {
@@ -87,6 +106,7 @@ function validateEnvironment(env = process.env) {
         errors.push(...validatePaymentSettings(env));
     }
     errors.push(...validateShippingSettings(env));
+    errors.push(...validateCloudinarySettings(env));
 
     return errors;
 }

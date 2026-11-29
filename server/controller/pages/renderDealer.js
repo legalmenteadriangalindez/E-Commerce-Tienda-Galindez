@@ -164,7 +164,7 @@ const currentOrder = await delivery.orderForDealer(
             true,
             req.body.nota,
             req.body.confirmarPago === 'si',
-            req.file?.url || ''
+            req.file || null
         );
         
         const successMessages = {

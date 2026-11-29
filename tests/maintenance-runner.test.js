@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const { runMaintenanceCycle } = require('../scripts/run-maintenance');
 
-test('el mantenimiento ejecuta pagos, archivos y correos en orden', async () => {
+test('el mantenimiento ejecuta pagos, archivos, Cloudinary y correos en orden', async () => {
     const calls = [];
     const result = await runMaintenanceCycle({
         commerce: {
@@ -18,6 +18,18 @@ test('el mantenimiento ejecuta pagos, archivos y correos en orden', async () => 
                 return 1;
             },
         },
+        catalogMedia: {
+            cleanup: async () => {
+                calls.push('cloudinary');
+                return {
+                    scanned: 1,
+                    deleted: 1,
+                    retried: 0,
+                    referenced: 0,
+                    invalid: 0,
+                };
+            },
+        },
         emailNotifications: {
             processPending: async () => {
                 calls.push('emails');
@@ -26,10 +38,17 @@ test('el mantenimiento ejecuta pagos, archivos y correos en orden', async () => 
         },
     });
 
-    assert.deepEqual(calls, ['payments', 'media', 'emails']);
+    assert.deepEqual(calls, ['payments', 'media', 'cloudinary', 'emails']);
     assert.deepEqual(result, {
         payments: { pending: 2 },
         mediaCleanup: 1,
+        cloudinaryCleanup: {
+            scanned: 1,
+            deleted: 1,
+            retried: 0,
+            referenced: 0,
+            invalid: 0,
+        },
         emails: 3,
     });
 });

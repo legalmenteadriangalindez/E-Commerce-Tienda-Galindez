@@ -13,13 +13,7 @@ router.get('/orders/history', isLogged, isDealer, dealerPageController.history_o
 router.get('/orders/incidents', isLogged, isDealer, dealerPageController.incident_orders);
 router.get('/orders/detail/:id', isLogged, isDealer, dealerPageController.detail_order);
 router.get('/orders/update/:id', isLogged, isDealer, dealerPageController.update_order);
-router.post(
-    '/orders/update/:id',
-    isLogged,
-    isDealer,
-    upload.single('fotoEntrega'),
-    dealerPageController.update_order_data
-);
+router.post('/orders/update/:id',isLogged,isDealer,upload.privateSingle('fotoEntrega', 'delivery-proof'),dealerPageController.update_order_data);
 router.post('/orders/incidents/:id', isLogged, isDealer, dealerPageController.report_incident);
 
 router.get('/perfil', isLogged, isDealer, profilePageController.profile_dealer);

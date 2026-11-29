@@ -9,6 +9,7 @@ const Raffle = require('../server/model/raffle');
 const media = require('../server/business/mediaService');
 const imageProcessing = require('../server/business/imageProcessingService');
 const catalogMedia = require('../server/business/catalogMediaService');
+const deletionQueue = require('../server/business/mediaDeletionQueue');
 
 const credentialKeys = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'];
 
@@ -133,6 +134,34 @@ test('catálogo: elimina imágenes Cloudinary sin referencias y conserva otras U
     assert.equal(oldMedia.mock.calls.length, 1);
 });
 
+test('catálogo: encola la eliminación cuando Cloudinary no puede borrar una imagen', async (t) => {
+    setCredentials(t, testCredentials);
+    t.mock.method(Product, 'exists', async () => null);
+    t.mock.method(Brand, 'exists', async () => null);
+    t.mock.method(Raffle, 'exists', async () => null);
+
+    const error = new Error('Cloudinary no está disponible');
+    error.code = 'ETIMEDOUT';
+
+    t.mock.method(cloudinary.uploader, 'destroy', async () => {
+        throw error;
+    });
+
+    const enqueue = t.mock.method(deletionQueue, 'enqueue', async () => {});
+    const url =
+        'https://res.cloudinary.com/test-cloud/image/upload/v123/tienda-galindez/catalog/products/123e4567-e89b-12d3-a456-426614174000.webp';
+
+    await catalogMedia.removeUnused(url);
+
+    assert.equal(enqueue.mock.calls.length, 1);
+    assert.equal(
+        enqueue.mock.calls[0].arguments[0].publicId,
+        'tienda-galindez/catalog/products/123e4567-e89b-12d3-a456-426614174000'
+    );
+    assert.equal(enqueue.mock.calls[0].arguments[0].url, url);
+    assert.equal(enqueue.mock.calls[0].arguments[0].error, error);
+});
+
 test('catálogo: rechaza una configuración parcial de credenciales', async (t) => {
     setCredentials(t, {
         CLOUDINARY_CLOUD_NAME: 'test-cloud',
@@ -215,6 +244,6 @@ test('rifa pública usa Cloudinary; los comprobantes conservan sus cargas actual
     const paymentRoutes = readFileSync(require.resolve('../server/routes/admin/payments.routes'), 'utf8');
 
     assert.match(raffleRoutes, /upload\.catalogSingle\('imagenPremio', 'raffles'\)/);
-    assert.match(dealerRoutes, /upload\.single\('fotoEntrega'\)/);
+    assert.match(dealerRoutes, /upload\.privateSingle\('fotoEntrega',\s*'delivery-proof'\)/);
     assert.match(paymentRoutes, /upload\.privateSingle\('comprobantePago', 'payment-proof'\)/);
 });

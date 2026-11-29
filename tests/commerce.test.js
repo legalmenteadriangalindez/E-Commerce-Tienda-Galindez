@@ -490,10 +490,17 @@ test(
                 true,
                 '',
                 false,
-                '/uploads/507f1f77bcf86cd799439011.webp'
+                {
+                    id: '507f1f77bcf86cd799439011',
+                    url: '/private-media/delivery-proof/507f1f77bcf86cd799439011.webp',
+                }
             );
             const completed = await Order.findById(order._id);
-            assert.equal(completed.comprobanteEntrega.fotoUrl, '/uploads/507f1f77bcf86cd799439011.webp');
+            assert.equal(
+                completed.comprobanteEntrega.fotoUrl,
+                '/private-media/delivery-proof/507f1f77bcf86cd799439011.webp'
+            );
+            assert.equal(String(completed.comprobanteEntrega.mediaId), '507f1f77bcf86cd799439011');
         });
         await t.test('contra entrega reserva inventario y exige confirmar efectivo al entregar', async () => {
             await reset(10);

@@ -283,24 +283,35 @@ test('la entrega del dealer exige y conserva una foto como comprobante', () => {
     const upload = read('server/middleware/upload.js');
     const media = read('server/business/mediaService.js');
     const appConfig = read('server/config/appConfig.js');
+    const mediaController = read('server/controller/media_controller.js');
+    const deliveryProofService = read('server/business/deliveryProofService.js');
+    const deliveryProofController = read('server/controller/deliveryProofController.js');
+    const deliveryProofRoutes = read('server/routes/deliveryProof.routes.js');
     const form = read('views/dealer/orders/update_order.ejs');
     const sharedStatus = read('views/include/orders/delivery-status.ejs');
     const proof = read('views/include/order/partials/delivery-proof.ejs');
     const resources = read('server/config/pageResources.js');
 
-    assert.match(routes, /upload\.single\('fotoEntrega'\)/);
-    assert.match(controller, /req\.file\?\.url \|\| ''/);
-    assert.match(orderService, /proofPhotoUrl = ''/);
+    assert.match(routes, /upload\.privateSingle\('fotoEntrega',\s*'delivery-proof'\)/);
+    assert.match(controller, /req\.file\s*\|\|\s*null/);
+    assert.match(orderService, /proofPhoto\s*=\s*null/);
     assert.match(orderService, /Debes adjuntar una foto como comprobante/);
     assert.match(orderService, /order\.comprobanteEntrega =/);
     assert.match(orderModel, /comprobanteEntrega/);
-    assert.match(orderModel, /fotoUrl/);
+    assert.match(orderModel, /mediaId/);
+    assert.match(orderModel, /private-media\/delivery-proof/);
     assert.match(upload, /image\/jpeg/);
     assert.match(media, /comprobanteEntrega\.fotoUrl/);
     assert.match(
         appConfig,
         /app\.get\('\/uploads\/\:filename', require\('\.\.\/controller\/media_controller'\)\.serve\)/
     );
+    assert.match(mediaController, /delivery-proof/);
+    assert.match(deliveryProofService, /findAuthorizedOrder/);
+    assert.match(deliveryProofService, /isPrivateMediaId/);
+    assert.match(deliveryProofController, /deliveryProofService/);
+    assert.match(deliveryProofRoutes, /private-media\/delivery-proof\/:filename/);
+    assert.match(deliveryProofRoutes, /isLogged/);
     assert.match(form, /enctype="multipart\/form-data"/);
     assert.match(form, /name="fotoEntrega"/);
     assert.match(form, /Obligatoria al confirmar la entrega/);

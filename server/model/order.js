@@ -44,14 +44,25 @@ const deliveryIncidentSchema = new mongoose.Schema(
 
 const deliveryProofSchema = new mongoose.Schema(
     {
+        mediaId: {
+            type: mongoose.Schema.Types.ObjectId,
+            required: true,
+        },
         fotoUrl: {
             type: String,
             required: true,
-            maxlength: 240,
-            match: /^\/uploads\/[a-f\d]{24}\.webp$/i,
+            maxlength: 300,
+            match: /^\/private-media\/delivery-proof\/[a-f\d]{24}\.webp$/i,
         },
-        cargadaEn: { type: Date, default: Date.now },
-        cargadaPor: { type: mongoose.Schema.Types.ObjectId, ref: 'userdb', required: true },
+        cargadaEn: {
+            type: Date,
+            default: Date.now,
+        },
+        cargadaPor: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'userdb',
+            required: true,
+        },
     },
     { _id: false }
 );

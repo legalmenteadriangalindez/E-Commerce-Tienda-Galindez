@@ -54,6 +54,7 @@ test(
 
             app.use('/dealer', require('../server/routes/dealer.routes'));
             app.use(require('../server/routes/auth.routes'));
+            app.use(require('../server/routes/deliveryProof.routes'));
 
             users.dealerPassword = password;
         });
@@ -167,7 +168,13 @@ test(
         assert.equal(completed.estado, 'ENTREGADA');
         assert.equal(completed.estadoPago, 'PAGADO');
         assert.equal(completed.inventario, 'CONFIRMADO');
-        assert.match(completed.comprobanteEntrega.fotoUrl, /^\/uploads\/[a-f\d]{24}\.webp$/i);
+        assert.match(
+            completed.comprobanteEntrega.fotoUrl,
+            /^\/private-media\/delivery-proof\/[a-f\d]{24}\.webp$/i
+        );
+
+        const mediaId = String(completed.comprobanteEntrega.mediaId);
+        assert.match(mediaId, /^[a-f\d]{24}$/i);
 
         const completedList = await fixture.request(dealer, '/dealer/orders/read');
         assert.equal(completedList.status, 200);
@@ -176,6 +183,24 @@ test(
         const photoResponse = await fixture.request(dealer, completed.comprobanteEntrega.fotoUrl);
         assert.equal(photoResponse.status, 200);
         assert.equal(photoResponse.headers.get('content-type'), 'image/webp');
+
+        const admin = await fixture.actor('admin');
+        const adminPhotoResponse = await fixture.request(admin, completed.comprobanteEntrega.fotoUrl);
+        assert.equal(adminPhotoResponse.status, 200);
+
+        const otherDealerPhotoResponse = await fixture.request(otherDealer, completed.comprobanteEntrega.fotoUrl);
+        assert.equal(otherDealerPhotoResponse.status, 404);
+
+        const client = await fixture.actor('owner');
+        const clientPhotoResponse = await fixture.request(client, completed.comprobanteEntrega.fotoUrl);
+        assert.equal(clientPhotoResponse.status, 404);
+
+        const anonymous = await fixture.actor('anonymous');
+        const anonymousPhotoResponse = await fixture.request(anonymous, completed.comprobanteEntrega.fotoUrl);
+        assert.equal(anonymousPhotoResponse.status, 302);
+
+        const publicPhotoResponse = await fixture.request(dealer, `/uploads/${mediaId}.webp`);
+        assert.equal(publicPhotoResponse.status, 404);
 
         const historyResponse = await fixture.request(dealer, '/dealer/orders/history');
         assert.equal(historyResponse.status, 200);

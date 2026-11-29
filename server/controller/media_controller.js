@@ -1,6 +1,7 @@
 const { pipeline } = require('node:stream/promises');
 const { bucket, idFromUrl } = require('../business/mediaService');
 const paymentProof = require('../business/paymentProofService');
+const deliveryProof = require('../business/deliveryProofService');
 async function serve(req, res, next) {
     try {
         const id = idFromUrl('/uploads/' + req.params.filename);
@@ -9,7 +10,12 @@ async function serve(req, res, next) {
         if (!file) return res.sendStatus(404);
         // Los comprobantes de pago viven en GridFS, pero nunca deben quedar
         // disponibles mediante el endpoint público de imágenes.
-        if (file.metadata?.purpose === 'payment-proof' || (await paymentProof.isPrivateMediaId(id))) {
+        const isPrivateImage =
+            ['payment-proof', 'delivery-proof'].includes(file.metadata?.purpose) ||
+            (await paymentProof.isPrivateMediaId(id)) ||
+            (await deliveryProof.isPrivateMediaId(id));
+        
+        if (isPrivateImage) {
             return res.sendStatus(404);
         }
         res.set({

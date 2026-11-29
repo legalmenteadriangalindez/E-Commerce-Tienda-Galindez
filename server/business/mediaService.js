@@ -42,34 +42,121 @@ async function storePrivateImage(file, purpose = 'payment-proof') {
 }
 async function removeUnused(url) {
     const id = idFromUrl(url);
-    if (!id) return; // Las imágenes incluidas en el repositorio se conservan.
-    const [product, brand, raffle, deliveryProof, paymentProof] = await Promise.all([
+
+    if (!id) return false;
+
+    const [
+        product,
+        brand,
+        raffle,
+        deliveryProof,
+        paymentProof,
+    ] = await Promise.all([
         require('../model/product').exists({ fotos: url }),
         require('../model/brands').exists({ foto: url }),
         require('../model/raffle').exists({ imagenUrl: url }),
-        require('../model/order').exists({ 'comprobanteEntrega.fotoUrl': url }),
         require('../model/order').exists({
-            $or: [{ 'revisionPago.comprobanteFoto.fotoUrl': url }, { 'historialPago.comprobanteFoto.fotoUrl': url }],
+            'comprobanteEntrega.fotoUrl': url,
+        }),
+        require('../model/order').exists({
+            $or: [
+                { 'revisionPago.comprobanteFoto.fotoUrl': url },
+                { 'historialPago.comprobanteFoto.fotoUrl': url },
+            ],
         }),
     ]);
-    if (!product && !brand && !raffle && !deliveryProof && !paymentProof)
-        await bucket()
-            .delete(id)
-            .catch((error) => {
-                if (!/File not found/.test(error.message)) throw error;
-            });
+
+    if (
+        product ||
+        brand ||
+        raffle ||
+        deliveryProof ||
+        paymentProof
+    ) {
+        return false;
+    }
+
+    await bucket()
+        .delete(id)
+        .catch((error) => {
+            if (!/File not found/.test(error.message)) {
+                throw error;
+            }
+        });
+
+    return true;
 }
 async function cleanup() {
-    const old = await bucket()
-        .find({ uploadDate: { $lt: new Date(Date.now() - 86400000) } })
-        .sort({ uploadDate: -1 })
+    const now = new Date();
+
+    const oldThreshold = new Date(
+        now.getTime() - 24 * 60 * 60 * 1000
+    );
+
+    const retryThreshold = new Date(
+        now.getTime() - 24 * 60 * 60 * 1000
+    );
+
+    const files = await bucket()
+        .find({
+            uploadDate: {
+                $lt: oldThreshold,
+            },
+            $or: [
+                {
+                    'metadata.cleanupCheckedAt': {
+                        $exists: false,
+                    },
+                },
+                {
+                    'metadata.cleanupCheckedAt': {
+                        $lt: retryThreshold,
+                    },
+                },
+            ],
+        })
+        .sort({
+            uploadDate: 1,
+            _id: 1,
+        })
         .limit(100)
         .toArray();
-    for (const file of old) {
+
+    let removed = 0;
+
+    for (const file of files) {
         const purpose = file.metadata?.purpose;
-        const url = purpose ? `/private-media/${purpose}/${file._id}.webp` : `/uploads/${file._id}.webp`;
-        await removeUnused(url);
+
+        const url = purpose
+            ? `/private-media/${purpose}/${file._id}.webp`
+            : `/uploads/${file._id}.webp`;
+
+        const wasRemoved = await removeUnused(url);
+
+        if (wasRemoved) {
+            removed += 1;
+            continue;
+        }
+
+        await mongoose.connection.db
+            .collection('media.files')
+            .updateOne(
+                { _id: file._id },
+                {
+                    $set: {
+                        metadata: {
+                            ...(file.metadata || {}),
+                            cleanupCheckedAt: now,
+                        },
+                    },
+                }
+            );
     }
+
+    return {
+        scanned: files.length,
+        removed,
+    };
 }
 module.exports = {
     storeImage,
