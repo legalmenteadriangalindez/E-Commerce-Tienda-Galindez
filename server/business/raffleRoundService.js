@@ -9,9 +9,19 @@ const rules = require('./raffleRules');
 async function recordEligibleOrder(order, session) {
     if (!order?._id) return null;
 
-    const totalCents = money.readCents(order.totalCents, order.total);
+    // Evita duplicar participaciones para un pedido ya registrado.
     const existing = await repository.findEntryForOrder(order._id, session);
     if (existing) return existing;
+
+    // Solo participan ventas pagadas y con inventario confirmado.
+    const isConfirmedSale =
+        order.estadoPago === 'PAGADO' &&
+        order.inventario === 'CONFIRMADO' &&
+        !['REQUIERE_REVISION', 'CANCELADA'].includes(order.estado);
+
+    if (!isConfirmedSale) return null;
+
+    const totalCents = money.readCents(order.totalCents, order.total);
 
     const raffle = await repository.findEligibleRound(session);
     if (!raffle) return null;

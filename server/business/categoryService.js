@@ -28,11 +28,36 @@ async function update(id, input) {
     cache.invalidate();
     return category;
 }
-async function remove(id) {
-    validId(id, 'Categoría');
-    if (await Product.exists({ categoria: id }))
-        throw new BusinessError('No puedes eliminar esta categoría porque tiene productos asociados.', 409);
-    if (!(await Category.findByIdAndDelete(id))) throw new BusinessError('Categoría no encontrada.', 404);
+async function retire(id) {
+    const category = await Category.findByIdAndUpdate(
+        validId(id, 'Categoría'),
+        { $set: { activo: false } },
+        { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!category) throw new BusinessError('Categoría no encontrada.', 404);
+
     cache.invalidate();
+    return category;
 }
-module.exports = { get, create, update, remove, list: (query) => queryPage(Category, query) };
+
+async function reactivate(id) {
+    const category = await Category.findByIdAndUpdate(
+        validId(id, 'Categoría'),
+        { $set: { activo: true } },
+        { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!category) throw new BusinessError('Categoría no encontrada.', 404);
+
+    cache.invalidate();
+    return category;
+}
+module.exports = {
+    get,
+    create,
+    update,
+    retire,
+    reactivate,
+    list: (query) => queryPage(Category, query),
+};

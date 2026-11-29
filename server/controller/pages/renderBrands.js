@@ -16,8 +16,13 @@ exports.update_brand_data = wrap(async (req, res) => {
     await brands.update(req.params.id, req.body, req.file);
     res.redirect(303, '/admin/brands/read-brands');
 });
-exports.delete_brand = wrap(async (req, res) => {
-    await brands.remove(req.params.id);
+exports.retire_brand = wrap(async (req, res) => {
+    await brands.retire(req.params.id);
+    res.redirect(303, '/admin/brands/read-brands');
+});
+
+exports.reactivate_brand = wrap(async (req, res) => {
+    await brands.reactivate(req.params.id);
     res.redirect(303, '/admin/brands/read-brands');
 });
 exports.read_brands = wrap(async (req, res) => {

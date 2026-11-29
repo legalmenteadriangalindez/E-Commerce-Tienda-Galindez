@@ -26,7 +26,12 @@ exports.update_rol_data = wrap(async (req, res) => {
     await roles.update(req.body.id, req.body, req.usuarioActual);
     res.redirect(303, '/read-rol');
 });
-exports.delete_rol = wrap(async (req, res) => {
-    await roles.remove(req.params.id, req.usuarioActual);
+exports.retire_rol = wrap(async (req, res) => {
+    await roles.retire(req.params.id, req.usuarioActual);
+    res.redirect(303, '/read-rol');
+});
+
+exports.reactivate_rol = wrap(async (req, res) => {
+    await roles.reactivate(req.params.id);
     res.redirect(303, '/read-rol');
 });

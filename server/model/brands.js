@@ -9,6 +9,10 @@ var schema = new mongoose.Schema({
     foto: {
         type: String,
     },
+    activo: {
+        type: Boolean,
+        default: true,
+    },
 });
 
 const Brand_db = mongoose.model('branddb', schema);

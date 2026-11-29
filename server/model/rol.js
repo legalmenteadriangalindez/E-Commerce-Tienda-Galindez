@@ -21,6 +21,10 @@ var schema = new mongoose.Schema({
         ],
         default: [],
     },
+    activo: {
+        type: Boolean,
+        default: true,
+    },
 });
 
 const Roldb = mongoose.model('roldb', schema);

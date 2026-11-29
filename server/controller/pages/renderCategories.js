@@ -57,8 +57,13 @@ exports.update_category_data = wrap(async (req, res) => {
     await categories.update(req.params.id, req.body);
     res.redirect(303, '/read-categoria');
 });
-exports.delete_category = wrap(async (req, res) => {
-    await categories.remove(req.params.id);
+exports.retire_category = wrap(async (req, res) => {
+    await categories.retire(req.params.id);
+    res.redirect(303, '/read-categoria');
+});
+
+exports.reactivate_category = wrap(async (req, res) => {
+    await categories.reactivate(req.params.id);
     res.redirect(303, '/read-categoria');
 });
 exports.read_categories = wrap(async (req, res) => {

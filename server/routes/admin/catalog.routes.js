@@ -20,7 +20,8 @@ router.get('/create-categoria', requirePermission(P.CATALOG_WRITE), categoryPage
 router.get('/update-categoria', requirePermission(P.CATALOG_WRITE), categoryPageController.update_category);
 router.post('/update-categoria/:id', requirePermission(P.CATALOG_WRITE), categoryPageController.update_category_data);
 router.post('/create-categoria', requirePermission(P.CATALOG_WRITE), categoryPageController.create_category);
-router.post('/delete-categoria/:id', requirePermission(P.CATALOG_WRITE), categoryPageController.delete_category);
+router.post('/retirar-categoria/:id',requirePermission(P.CATALOG_WRITE),csrfProtection.validateToken,validate(schemas.idParams, 'params'),categoryPageController.retire_category);
+router.post('/reactivar-categoria/:id',requirePermission(P.CATALOG_WRITE),csrfProtection.validateToken,validate(schemas.idParams, 'params'),categoryPageController.reactivate_category);
 
 // Productos e inventario
 router.post(
@@ -83,7 +84,21 @@ router.post(
     csrfProtection.validateToken,
     brandPageController.update_brand_data
 );
-router.post('/delete-marca/:id', requirePermission(P.CATALOG_WRITE), brandPageController.delete_brand);
+router.post(
+    '/retirar-marca/:id',
+    requirePermission(P.CATALOG_WRITE),
+    csrfProtection.validateToken,
+    validate(schemas.idParams, 'params'),
+    brandPageController.retire_brand
+);
+
+router.post(
+    '/reactivar-marca/:id',
+    requirePermission(P.CATALOG_WRITE),
+    csrfProtection.validateToken,
+    validate(schemas.idParams, 'params'),
+    brandPageController.reactivate_brand
+);
 
 // Proveedores
 router.get('/create-proveedor', requirePermission(P.PROVIDERS_MANAGE), providerPageController.create_provider_form);

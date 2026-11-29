@@ -47,16 +47,35 @@
           <% } %>
         </td>
 
-        <td>
-          <% if (['Admin', 'Cliente', 'dealer'].includes(rol.nombre)) { %>
-            <span class="text-muted">Protegido</span>
-          <% } else { %>
-            <form action="/delete-rol/<%= rol._id %>" method="POST" class="d-inline">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-              <button type="submit" class="btn btn-danger admin-button admin-button--danger">Eliminar</button>
-            </form>
-          <% } %>
-        </td>
+<td>
+    <% if (['Admin', 'Cliente', 'dealer'].includes(rol.nombre)) { %>
+        <span class="text-muted">Protegido</span>
+    <% } else { %>
+        <span class="admin-status <%= rol.activo === false ? 'admin-status--muted' : 'admin-status--success' %>">
+            <%= rol.activo === false ? 'Inactivo' : 'Activo' %>
+        </span>
+    <% } %>
+</td>
+
+<td>
+    <% if (['Admin', 'Cliente', 'dealer'].includes(rol.nombre)) { %>
+        <span class="text-muted">Protegido</span>
+    <% } else if (rol.activo === false) { %>
+        <form action="/reactivar-rol/<%= rol._id %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-success admin-button admin-button--primary">
+                Reactivar
+            </button>
+        </form>
+    <% } else { %>
+        <form action="/retirar-rol/<%= rol._id %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-warning admin-button">
+                Desactivar
+            </button>
+        </form>
+    <% } %>
+</td>
       </tr>
       <% }); %>
     </tbody>

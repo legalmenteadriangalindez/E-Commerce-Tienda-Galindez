@@ -27,19 +27,40 @@ async function update(id, input, photo) {
     if (photo) await media.removeUnused(previous.foto);
     return get(id);
 }
-async function remove(id) {
-    validId(id, 'Marca');
-    if (await Product.exists({ marca: id })) throw new BusinessError('La marca tiene productos asociados.', 409);
-    const brand = await Brand.findByIdAndDelete(id);
+async function retire(id) {
+    const brand = await Brand.findByIdAndUpdate(
+        validId(id, 'Marca'),
+        { $set: { activo: false } },
+        { returnDocument: 'after', runValidators: true }
+    );
+
     if (!brand) throw new BusinessError('Marca no encontrada.', 404);
-    await media.removeUnused(brand.foto);
+
+    return brand;
+}
+
+async function reactivate(id) {
+    const brand = await Brand.findByIdAndUpdate(
+        validId(id, 'Marca'),
+        { $set: { activo: true } },
+        { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!brand) throw new BusinessError('Marca no encontrada.', 404);
+
+    return brand;
 }
 module.exports = {
     get,
     byName,
     create,
     update,
-    remove,
+    retire,
+    reactivate,
     list: (query) => queryPage(Brand, query),
-    publicList: () => Brand.find().sort({ nombre: 1, _id: 1 }).limit(100).lean(),
+    publicList: () =>
+        Brand.find({ activo: { $ne: false } })
+            .sort({ nombre: 1, _id: 1 })
+            .limit(100)
+            .lean(),
 };

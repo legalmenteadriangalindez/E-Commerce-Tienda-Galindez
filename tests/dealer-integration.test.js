@@ -171,7 +171,7 @@ test(
 
         const completedList = await fixture.request(dealer, '/dealer/orders/read');
         assert.equal(completedList.status, 200);
-        assert.match(await completedList.text(), /Estado actualizado[\s\S]*evidencia enviada/i);
+        assert.match(await completedList.text(), /La entrega fue confirmada y el comprobante quedó registrado/i);
 
         const photoResponse = await fixture.request(dealer, completed.comprobanteEntrega.fotoUrl);
         assert.equal(photoResponse.status, 200);

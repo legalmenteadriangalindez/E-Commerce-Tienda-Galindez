@@ -172,6 +172,18 @@ async function findConfirmation(id) {
     return Order.findById(id).lean();
 }
 
+async function findByOrderNumber(orderNumber) {
+    if (typeof orderNumber !== 'string' || !orderNumber.trim()) {
+        return null;
+    }
+
+    return Order.findOne({
+        numeroOrden: orderNumber.trim(),
+    })
+        .select('_id numeroOrden wompiTransactionId metodoPago canal')
+        .lean();
+}
+
 async function listAdminPayments(orderId, page = 1, limit = 10) {
     const filter = orderId && mongoose.isObjectIdOrHexString(orderId) ? { _id: orderId } : {};
     const safeLimit = Math.max(1, Math.min(Number(limit) || 10, 50));
@@ -279,6 +291,7 @@ module.exports = {
     listCustomerOrders,
     findCustomerOrder,
     findConfirmation,
+    findByOrderNumber,
     listAdminPayments,
     findRetryablePaymentOrder,
     list: async (query = {}) =>

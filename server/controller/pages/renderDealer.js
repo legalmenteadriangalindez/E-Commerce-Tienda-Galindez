@@ -152,7 +152,11 @@ exports.update_order_data = async (req, res, next) => {
     }
 
     try {
-        await delivery.orderForDealer(req.params.id, req.session.user._id);
+const currentOrder = await delivery.orderForDealer(
+    req.params.id,
+    req.session.user._id
+);
+
         await orders.changeState(
             req.params.id,
             req.body.estado,
@@ -162,7 +166,17 @@ exports.update_order_data = async (req, res, next) => {
             req.body.confirmarPago === 'si',
             req.file?.url || ''
         );
-        req.session.dealerOrderNotice = 'Estado actualizado. La entrega quedó registrada con la evidencia enviada.';
+        
+        const successMessages = {
+            PREPARANDO: 'El pedido fue marcado en preparación.',
+            ENVIADA: 'El pedido fue enviado correctamente y está en camino.',
+            ENTREGADA: 'La entrega fue confirmada y el comprobante quedó registrado.'
+        };
+        
+        req.session.dealerOrderNotice =
+            currentOrder.estado === req.body.estado
+                ? 'El pedido ya se encontraba en ese estado.'
+                : successMessages[req.body.estado] || 'El estado del pedido fue actualizado.';
         await saveSession(req);
         return res.redirect(303, listUrl);
     } catch (error) {

@@ -417,6 +417,11 @@ test(
             assert.equal(actual.estado, 'REQUIERE_REVISION');
             assert.equal(await Sale.countDocuments(), 1);
             assert.equal((await app.Product.findById(app.product._id)).stock, 10);
+            assert.equal(
+                await RaffleEntry.countDocuments({ order: order._id }),
+                0,
+                'Un pedido que requiere revisión no debe recibir participación.'
+            );
             await assert.rejects(commerce.changeState(order.id, 'ENVIADA', app.users.admin.id));
         });
         await t.test('un pago pendiente conocido mantiene su reserva hasta conciliar', async () => {
@@ -499,6 +504,11 @@ test(
                 'Existencias verificadas con la tienda',
                 'PRUEBA-01',
                 app.users.admin.id
+            );
+            assert.equal(
+                await RaffleEntry.countDocuments({ order: order._id }),
+                1,
+                'El pedido debe recibir participación después de confirmar el inventario.'
             );
             assert.equal((await require('../server/business/analyticsService').summary()).totalSales, 1);
             assert.equal((await app.Product.findById(app.product._id)).stock, 8);

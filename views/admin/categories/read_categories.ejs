@@ -19,7 +19,8 @@
         <th scope="col" hidden>#</th>
         <th scope="col">Nombre</th>
         <th scope="col">Editar</th>
-        <th scope="col">Eliminar</th>
+        <th scope="col">Estado</th>
+        <th scope="col">Acción</th>
       </tr>
     </thead>
     <tbody>
@@ -32,12 +33,29 @@
           <a href="/update-categoria?id=<%= category._id %>" class="btn btn-success admin-button admin-button--primary">Editar</a>
         </td>
 
-        <td>
-          <form action="/delete-categoria/<%= category._id %>" method="POST" class="d-inline">
-              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <button type="submit" class="btn btn-danger admin-button admin-button--danger">Eliminar</button>
-          </form>
-        </td>
+<td>
+    <span class="admin-status <%= category.activo === false ? 'admin-status--muted' : 'admin-status--success' %>">
+        <%= category.activo === false ? 'Inactiva' : 'Activa' %>
+    </span>
+</td>
+
+<td>
+    <% if (category.activo === false) { %>
+        <form action="/reactivar-categoria/<%= category._id %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-success admin-button admin-button--primary">
+                Reactivar
+            </button>
+        </form>
+    <% } else { %>
+        <form action="/retirar-categoria/<%= category._id %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-warning admin-button">
+                Desactivar
+            </button>
+        </form>
+    <% } %>
+</td>
       </tr>
       <% }); %>
     </tbody>

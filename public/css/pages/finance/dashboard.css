@@ -259,3 +259,122 @@
         text-align: center;
     }
 }
+
+/* Historial de gastos: adaptación para dispositivos móviles */
+
+.finance-expenses-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.finance-expenses-table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.finance-expenses-table td {
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+@media (max-width: 640px) {
+
+    .finance-expenses-table-wrap {
+        overflow-x: visible;
+    }
+
+    .finance-expenses-table,
+    .finance-expenses-table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .finance-expenses-table thead {
+        display: none;
+    }
+
+    .finance-expenses-table tbody tr:not(.finance-empty-row) {
+        display: block;
+        width: 100%;
+        margin-bottom: 0.85rem;
+        padding: 0.55rem 0.8rem;
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+        background: var(--color-surface);
+        box-shadow: var(--shadow-soft);
+    }
+
+    .finance-expenses-table tbody td {
+        display: grid;
+        grid-template-columns: minmax(6.25rem, 36%) minmax(0, 1fr);
+        align-items: start;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.65rem 0;
+        border-bottom: 1px solid var(--color-border);
+        font-size: 0.84rem;
+        text-align: left;
+    }
+
+    .finance-expenses-table tbody td::before {
+        content: attr(data-label);
+        color: var(--color-brand-dark);
+        font-weight: 750;
+        overflow-wrap: normal;
+    }
+
+    .finance-expenses-table tbody td:last-child {
+        border-bottom: 0;
+    }
+
+    /* Estado del pago y botón de acción */
+    .finance-expenses-table td[data-label="Pago"] {
+        grid-template-columns: minmax(6.25rem, 36%) minmax(0, 1fr);
+    }
+
+    .finance-expenses-table td[data-label="Pago"]::before {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+    }
+
+    .finance-expenses-table td[data-label="Pago"] .finance-status {
+        grid-column: 2;
+        justify-self: start;
+    }
+
+    .finance-expenses-table td[data-label="Pago"] .finance-inline-form {
+        grid-column: 2;
+        margin: 0.45rem 0 0;
+        width: 100%;
+    }
+
+    .finance-expenses-table td[data-label="Pago"] .finance-inline-form button {
+        max-width: 100%;
+        white-space: normal;
+        text-align: center;
+    }
+
+    /* Estado vacío */
+    .finance-expenses-table .finance-empty-row {
+        display: block;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .finance-expenses-table .finance-empty-cell {
+        display: block;
+        width: 100%;
+        padding: 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: 10px;
+        text-align: center;
+    }
+
+    .finance-expenses-table .finance-empty-cell::before {
+        content: none;
+    }
+}

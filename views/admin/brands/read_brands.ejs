@@ -39,12 +39,29 @@
           <a href="/update-marca?id=<%= brand._id %>" class="btn btn-success admin-button admin-button--primary">Editar</a>
         </td>
 
-        <td>
-          <form action="/delete-marca/<%= brand._id %>" method="POST" class="d-inline">
-              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <button type="submit" class="btn btn-danger admin-button admin-button--danger">Eliminar</button>
-          </form>
-        </td>
+<td>
+    <span class="admin-status <%= brand.activo === false ? 'admin-status--muted' : 'admin-status--success' %>">
+        <%= brand.activo === false ? 'Inactiva' : 'Activa' %>
+    </span>
+</td>
+
+<td>
+    <% if (brand.activo === false) { %>
+        <form action="/reactivar-marca/<%= brand._id %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-success admin-button admin-button--primary">
+                Reactivar
+            </button>
+        </form>
+    <% } else { %>
+        <form action="/retirar-marca/<%= brand._id %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-warning admin-button">
+                Desactivar
+            </button>
+        </form>
+    <% } %>
+</td>
       </tr>
       <% }); %>
     </tbody>

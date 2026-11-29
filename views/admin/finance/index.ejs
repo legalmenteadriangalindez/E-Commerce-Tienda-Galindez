@@ -67,37 +67,81 @@
         <section class="finance-panel finance-panel-wide">
             <h2>Historial reciente de gastos</h2>
             <p>Los registros se conservan para auditoría. Si un gasto sigue pendiente, puedes confirmar su pago.</p>
-            <div class="finance-table-wrap">
-                <table class="finance-table">
-                    <thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th>Importe</th><th>Pago</th></tr></thead>
-                    <tbody>
-                        <% if (!recent.length) { %>
-                            <tr><td colspan="5">Aún no hay gastos registrados.</td></tr>
+            <div class="finance-table-wrap finance-expenses-table-wrap">
+    <table class="finance-table finance-expenses-table">
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Categoría</th>
+                <th>Descripción</th>
+                <th>Importe</th>
+                <th>Pago</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <% if (!recent.length) { %>
+                <tr class="finance-empty-row">
+                    <td colspan="5" class="finance-empty-cell">
+                        Aún no hay gastos registrados.
+                    </td>
+                </tr>
+            <% } %>
+
+            <% recent.forEach(item => { %>
+                <tr>
+                    <td data-label="Fecha">
+                        <%= new Date(item.fechaGasto).toLocaleDateString('es-CO', {
+                            timeZone: 'America/Bogota'
+                        }) %>
+                    </td>
+
+                    <td data-label="Categoría">
+                        <%= categories[item.categoria] || item.categoria %>
+                    </td>
+
+                    <td data-label="Descripción">
+                        <%= item.descripcion %>
+                    </td>
+
+                    <td data-label="Importe">
+                        <%= formatCOP(item.montoCents) %>
+                    </td>
+
+                    <td data-label="Pago">
+                        <% if (item.pagadoEn) { %>
+                            <span class="finance-status finance-status-paid">
+                                Pagado
+                            </span>
+                        <% } else { %>
+                            <span class="finance-status">
+                                Pendiente
+                            </span>
+
+                            <% if (canManage) { %>
+                                <form
+                                    method="post"
+                                    action="/admin/finanzas/gastos/<%= item._id %>/pagar"
+                                    class="finance-inline-form"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="_csrf"
+                                        value="<%= csrfToken %>"
+                                    >
+
+                                    <button type="submit">
+                                        Registrar pago
+                                    </button>
+                                </form>
+                            <% } %>
                         <% } %>
-                        <% recent.forEach(item => { %>
-                            <tr>
-                                <td><%= new Date(item.fechaGasto).toLocaleDateString('es-CO', { timeZone: 'America/Bogota' }) %></td>
-                                <td><%= categories[item.categoria] || item.categoria %></td>
-                                <td><%= item.descripcion %></td>
-                                <td><%= formatCOP(item.montoCents) %></td>
-                                <td>
-                                    <% if (item.pagadoEn) { %>
-                                        <span class="finance-status finance-status-paid">Pagado</span>
-                                    <% } else { %>
-                                        <span class="finance-status">Pendiente</span>
-                                        <% if (canManage) { %>
-                                            <form method="post" action="/admin/finanzas/gastos/<%= item._id %>/pagar" class="finance-inline-form">
-                                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                                                <button type="submit">Registrar pago</button>
-                                            </form>
-                                        <% } %>
-                                    <% } %>
-                                </td>
-                            </tr>
-                        <% }) %>
-                    </tbody>
-                </table>
-            </div>
+                    </td>
+                </tr>
+            <% }) %>
+        </tbody>
+    </table>
+</div>
             <p class="finance-footnote">Se muestran los últimos 30 gastos registrados.</p>
         </section>
     </div>

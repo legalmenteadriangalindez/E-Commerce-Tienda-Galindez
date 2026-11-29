@@ -52,13 +52,36 @@ exports.confirmCash = wrap(async (req, res) => {
     await saveSession(req);
     res.redirect(303, '/admin/payments?order=' + order._id);
 });
+
 exports.adminReconcile = wrap(async (req, res) => {
-    if (!validTransactionId(req.body.transactionId)) throw new CommerceError('ID de transacción inválido.');
-    await payments.reconcile(req.body.transactionId);
-    req.session.commerceNotice = 'Transacción consultada con Wompi. Revisa el estado y las incidencias.';
+    const searchValue =
+        typeof req.body.transactionId === 'string'
+            ? req.body.transactionId.trim()
+            : '';
+    if (!validTransactionId(searchValue)) {
+        throw new CommerceError('Número de pedido o ID de transacción inválido.');
+    }
+    let transactionId = searchValue;
+    let expectedOrder = null;
+    // Si comienza por ORD-, se interpreta como número de pedido.
+    if (/^ORD-/i.test(searchValue)) {
+        expectedOrder = await orders.findByOrderNumber(searchValue);
+        if (!expectedOrder) {
+            throw new CommerceError('No se encontró un pedido con ese número.', 404);
+        }
+
+        if (!expectedOrder.wompiTransactionId) {
+            throw new CommerceError('Este pedido no tiene un ID de transacción de Wompi asociado. Verifica su método y estado de pago.',409);
+        }
+        transactionId = expectedOrder.wompiTransactionId;
+    }
+    await payments.reconcile(transactionId, undefined, expectedOrder);
+    req.session.commerceNotice =
+        'Consulta realizada correctamente. Revisa el estado del pago y las incidencias.';
     await saveSession(req);
     res.redirect(303, '/admin/payments');
 });
+
 exports.cancel = wrap(async (req, res) => {
     await orders.changeState(req.params.id, 'CANCELADA', req.session.user._id);
     res.redirect(303, '/admin/payments?order=' + req.params.id);

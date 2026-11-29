@@ -6,7 +6,7 @@
         <%- include('./partials/summary', { raffle, isCurrentRound, csrfToken }) %>
         <%- include('./partials/status', { raffle, isCurrentRound, entries, pagination, csrfToken }) %>
     </section>
-    <%- include('./partials/entries', { raffle, entries, pagination, selectedRoundId }) %>
+    <%- include('./partials/entries', {raffle,entries,pagination,selectedRoundId,isCurrentRound}) %>
     <%- include('./partials/actions', { rounds, selectedRoundId }) %>
 </main>
 

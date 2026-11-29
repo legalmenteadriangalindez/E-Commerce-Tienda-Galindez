@@ -17,7 +17,29 @@
         <p class="raffle-notice raffle-notice--winner" role="status"><i class="bi bi-trophy" aria-hidden="true"></i>La participación ganadora es el número <strong><%= raffle.ganador.numero %></strong>. Revisa al cliente en la tabla.</p>
     <% } else if (isCurrentRound && raffle.estadoRonda === 'ACTIVA' && entries.length) { %>
         <form action="/admin/raffle/draw" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><label class="raffle-confirm"><input type="checkbox" name="confirmar" value="si" required> Confirmo que voy a seleccionar un ganador al azar.</label><button class="raffle-button raffle-button--primary" type="submit"><i class="bi bi-shuffle" aria-hidden="true"></i>Seleccionar ganador</button></form>
-    <% } else { %><p class="raffle-empty">Aún no hay compras pagadas que cumplan el monto mínimo.</p><% } %>
+    <% } else if (raffle.estadoRonda === 'FINALIZADA') { %>
+
+    <p class="raffle-empty">
+        <% if (pagination.totalItems === 0) { %>
+            La ronda finalizó sin participaciones registradas.
+        <% } else { %>
+            La ronda está finalizada. Consulta las participaciones conservadas en el historial.
+        <% } %>
+    </p>
+
+<% } else if (!raffle.activo) { %>
+
+    <p class="raffle-empty">
+        La rifa está pausada. No se aceptan nuevas participaciones.
+    </p>
+
+<% } else { %>
+
+    <p class="raffle-empty">
+        Todavía no hay pedidos pagados y con inventario confirmado que cumplan el monto mínimo.
+    </p>
+
+<% } %>
     <% if (isCurrentRound && (entries.length || raffle.ganador?.numero)) { %>
         <form action="/admin/raffle/reset" method="post" class="raffle-reset-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><label class="raffle-confirm"><input type="checkbox" name="confirmar" value="si" required> Confirmo que iniciaré una nueva ronda. Las participaciones actuales se conservarán en el historial.</label><button type="submit" class="raffle-button raffle-button--danger"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reiniciar rifa</button></form>
     <% } %>

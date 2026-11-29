@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
 const { Readable } = require('node:stream');
-const { pipeline } = require('node:stream/promises');
+const { pipeline, finished } = require('node:stream/promises');
 const { createGzip } = require('node:zlib');
 const mongoose = require('mongoose');
 
@@ -94,7 +94,9 @@ async function writeEncryptedBackup(db, passphrase, writable) {
         await pipeline(Readable.from(snapshotRecords(db, session)), createGzip({ level: 6 }), cipher, writable, {
             end: false,
         });
+        const responseFinished = finished(writable, { cleanup: true });
         writable.end(cipher.getAuthTag());
+        await responseFinished;
     } finally {
         await session.endSession();
         key.fill(0);

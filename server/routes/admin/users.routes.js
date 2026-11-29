@@ -15,7 +15,26 @@ router.post('/read-rol', requirePermission(P.ROLES_MANAGE), rolesPageController.
 router.get('/read-rol', requirePermission(P.ROLES_MANAGE), rolesPageController.read_roles);
 router.post('/update-rol', requirePermission(P.ROLES_MANAGE), rolesPageController.update_rol_data);
 router.get('/update-rol', requirePermission(P.ROLES_MANAGE), rolesPageController.update_rol);
-router.post('/delete-rol/:id', requirePermission(P.ROLES_MANAGE), rolesPageController.delete_rol);
+const csrfProtection = require('../../middleware/csrfProtection');
+const { validate } = require('../../middleware/validateRequest');
+const schemas = require('../../validation/schemas');
+
+
+router.post(
+    '/retirar-rol/:id',
+    requirePermission(P.ROLES_MANAGE),
+    csrfProtection.validateToken,
+    validate(schemas.idParams, 'params'),
+    rolesPageController.retire_rol
+);
+
+router.post(
+    '/reactivar-rol/:id',
+    requirePermission(P.ROLES_MANAGE),
+    csrfProtection.validateToken,
+    validate(schemas.idParams, 'params'),
+    rolesPageController.reactivate_rol
+);
 
 // Usuarios
 router.get('/update-user/:id', requirePermission(P.USERS_MANAGE), usersPageController.update_user);

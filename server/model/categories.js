@@ -6,6 +6,10 @@ var schema = new mongoose.Schema({
         required: true,
         unique: true,
     },
+    activo: {
+    type: Boolean,
+    default: true,
+    }
 });
 
 const Categoryadb = mongoose.model('categorydb', schema);

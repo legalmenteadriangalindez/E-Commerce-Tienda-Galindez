@@ -153,11 +153,23 @@ async function update(id, input, actor) {
 
 async function remove(id, actor) {
     validId(id);
-    if (!mongoose.isValidObjectId(id)) throw new BusinessError('ID de usuario inválido.', 400);
+    if (!mongoose.isValidObjectId(id)) {
+        throw new BusinessError('ID de usuario inválido.', 400);
+    }
     const target = await repository.findById(id);
-    if (!target) throw new BusinessError('Usuario no encontrado.', 404);
+    if (!target) {
+        throw new BusinessError('Usuario no encontrado.', 404);
+    }
+    if (target.rol?.nombre === SYSTEM_ROLES.ADMIN) {
+        throw new BusinessError(
+            'No se puede desactivar la cuenta del administrador.',
+            403
+        );
+    }
     const data = await repository.deactivate(id);
-    if (!data) throw new BusinessError('Usuario no encontrado.', 404);
+    if (!data) {
+        throw new BusinessError('Usuario no encontrado.', 404);
+    }
     return { message: 'Usuario marcado como inactivo.' };
 }
 

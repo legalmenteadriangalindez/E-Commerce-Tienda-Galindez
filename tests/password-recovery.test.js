@@ -91,7 +91,7 @@ test('GET y POST de recuperación muestran las vistas sin error 500 ni revelar c
     assert.match(getHtml, /Recupera tu contraseña/);
     assert.match(getHtml, /name="_csrf"/);
     assert.match(getHtml, /password-recovery__layout/);
-
+    assert.doesNotMatch(getHtml,/<header\b|id="header"|class="navbar/);
     const unknown = await post('desconocido@example.test');
     assert.equal(unknown.status, 200);
     assert.match(await unknown.text(), /Si el correo corresponde a una cuenta verificada y activa/);
@@ -129,6 +129,7 @@ test('GET y POST de recuperación muestran las vistas sin error 500 ni revelar c
     assert.equal(validLink.status, 200);
     const resetHtml = await validLink.text();
     assert.match(resetHtml, /Crea una nueva contraseña/);
+    assert.doesNotMatch(resetHtml,/<header\b|id="header"|class="navbar/);
     assert.match(resetHtml, /name="token"/);
     assert.match(resetHtml, /data-password-input/);
 });

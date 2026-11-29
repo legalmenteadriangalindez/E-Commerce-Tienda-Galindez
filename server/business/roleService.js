@@ -127,24 +127,55 @@ async function update(id, input, actor) {
     return rol;
 }
 
-async function remove(id, actor) {
+async function retire(id, actor) {
     validId(id);
 
-    const original = await Roldb.findById(id);
-    if (original && RESERVED_ROLE_NAMES.includes(original.nombre))
-        throw new BusinessError('No se pueden eliminar los roles del sistema.', 409);
+    const role = await Roldb.findById(id);
 
-    if (await Userdb.exists({ rol: id })) {
-        throw new BusinessError('No puedes eliminar este rol, tiene usuarios', 400);
-    }
-
-    const rol = await Roldb.findByIdAndDelete(id);
-
-    if (!rol) {
+    if (!role) {
         throw new BusinessError('Rol no encontrado', 404);
     }
 
-    return rol;
+    if (RESERVED_ROLE_NAMES.includes(role.nombre)) {
+        throw new BusinessError('No se pueden desactivar los roles del sistema.', 409);
+    }
+
+    if (String(actor?.rol?._id || '') === String(role._id)) {
+        throw new BusinessError('No puedes desactivar el rol que utiliza tu propia cuenta.', 403);
+    }
+
+    if (await Userdb.exists({ rol: id, estado: 'Activo' })) {
+        throw new BusinessError('No puedes desactivar este rol porque tiene usuarios activos asignados.', 409);
+    }
+
+    role.activo = false;
+    await role.save();
+
+    return role;
 }
 
-module.exports = { create, find, update, remove, roleForResponse };
+async function reactivate(id) {
+    const role = await Roldb.findById(id);
+
+    if (!role) {
+        throw new BusinessError('Rol no encontrado', 404);
+    }
+
+    if (RESERVED_ROLE_NAMES.includes(role.nombre)) {
+        throw new BusinessError('Los roles del sistema no necesitan reactivación.', 409);
+    }
+
+    role.activo = true;
+    await role.save();
+
+    return role;
+}
+
+module.exports = {
+    create,
+    find,
+    update,
+    retire,
+    reactivate,
+    roleForResponse,
+};
