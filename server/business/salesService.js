@@ -22,7 +22,7 @@ async function list(query = {}) {
         ]);
         const items = await Sale.find({ _id: { $in: ids.map((item) => item._id) } })
             .populate('cliente', 'nombre email telefono')
-            .populate('order', 'numeroOrden canal estado')
+            .populate('order', 'numeroOrden canal estado cliente')
             .lean();
         const byId = new Map(items.map((item) => [String(item._id), item]));
         page = { items: ids.map((item) => byId.get(String(item._id))).filter(Boolean), pagination: metadata };
@@ -55,7 +55,7 @@ async function list(query = {}) {
 async function get(id) {
     const sale = await Sale.findById(validId(id, 'Venta'))
         .populate('cliente', 'nombre email telefono')
-        .populate('order', 'numeroOrden')
+        .populate('order', 'numeroOrden cliente')
         .lean();
     if (!sale) throw new BusinessError('Venta no encontrada.', 404);
     sale.detalles = await SaleDetail.find({ venta: id })

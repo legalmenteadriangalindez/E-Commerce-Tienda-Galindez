@@ -11,18 +11,31 @@ function withSession(query, session) {
 }
 
 async function recordSale(order, session) {
+    const saleIdentity =
+    order.canal === 'CAJA'
+        ? {
+              cliente: null,
+              registradoPor: order.usuario,
+          }
+        : {
+              cliente: order.usuario,
+              registradoPor: null,
+          };
     const existing = await withSession(Sale.findOne({ order: order._id }), session);
-    if (existing) {
-        existing.estadoPago = 'PAGADO';
-        existing.metodoPago = order.metodoPago;
-        await existing.save({ session });
-        await notifications.queueInvoice(order, session);
-        return;
-    }
+if (existing) {
+    Object.assign(existing, saleIdentity);
+
+    existing.estadoPago = 'PAGADO';
+    existing.metodoPago = order.metodoPago;
+
+    await existing.save({ session });
+    await notifications.queueInvoice(order, session);
+    return;
+}
     const [sale] = await Sale.create(
         [
             {
-                cliente: order.usuario,
+                ...saleIdentity,
                 order: order._id,
                 subtotalCents: money.readCents(order.subtotalCents, order.subtotal),
                 impuestosCents: money.readCents(order.impuestosCents, order.impuestos),

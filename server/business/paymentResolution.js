@@ -4,7 +4,7 @@ const notifications = require('./notificationService');
 const inventory = require('./inventoryService');
 const persistence = require('./paymentPersistence');
 const validation = require('./paymentValidation');
-const { CommerceError } = require('./commerceShared');
+const { CommerceError, isWompiPayment } = require('./commerceShared');
 const raffle = require('./raffleService');
 
 async function resolveOrder(id, action, note, receipt, adminId, restock = false, paymentProof = null) {
@@ -18,7 +18,7 @@ async function resolveOrder(id, action, note, receipt, adminId, restock = false,
             if (
                 order.estado !== 'REQUIERE_REVISION' ||
                 order.inventario !== 'REVISION' ||
-                order.canal !== 'WOMPI' ||
+                !isWompiPayment(order) ||
                 !order.claveCheckout
             ) {
                 throw new CommerceError(

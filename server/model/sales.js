@@ -6,7 +6,13 @@ const saleSchema = new mongoose.Schema(
         cliente: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'userdb',
-            required: true,
+            default: null,
+        },
+        
+        registradoPor: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'userdb',
+            default: null,
         },
 
         order: {

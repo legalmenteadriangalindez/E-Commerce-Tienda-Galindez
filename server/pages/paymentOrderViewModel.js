@@ -1,5 +1,5 @@
 'use strict';
-
+const { isWompiPayment } = require('../business/commerceShared');
 function plainObject(value) {
     if (value && typeof value.toObject === 'function') return value.toObject();
     return value || {};
@@ -34,8 +34,12 @@ function presentAdminPaymentOrder(value) {
             ['PAGADA', 'PREPARANDO', 'ENVIADA', 'ENTREGADA'].includes(order.estado) &&
             (order.estadoPago === 'PAGADO' || cashOnDelivery),
         canResolvePayment: order.estadoPago === 'PAGADO',
-        canReserveAgain: order.estado === 'REQUIERE_REVISION' && order.canal === 'WOMPI',
-    };
+        canReserveAgain:
+           order.estadoPago === 'PAGADO' &&
+           order.estado === 'REQUIERE_REVISION' &&
+           order.inventario === 'REVISION' &&
+           isWompiPayment(order),
+           };
 }
 
 function presentAdminPaymentEvent(value) {

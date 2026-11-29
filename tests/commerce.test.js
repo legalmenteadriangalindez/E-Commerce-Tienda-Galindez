@@ -424,6 +424,38 @@ test(
             );
             await assert.rejects(commerce.changeState(order.id, 'ENVIADA', app.users.admin.id));
         });
+        await t.test('pago Wompi originado en caja permite recuperar una reserva vencida', async () => {
+            await reset(10);
+
+            const order = await make(app.users.admin, 2, randomUUID(), {
+                channel: 'CAJA',
+                body: { ...body, metodoPago: 'WOMPI_CARD' },
+            });
+
+            await Order.updateOne({ _id: order._id }, { reservaHasta: new Date(0) });
+            await commerce.expireReservations();
+            await commerce.applyTransaction(tx(order));
+
+            let reviewed = await Order.findById(order._id);
+            assert.equal(reviewed.estadoPago, 'PAGADO');
+            assert.equal(reviewed.estado, 'REQUIERE_REVISION');
+            assert.equal(reviewed.inventario, 'REVISION');
+
+            await commerce.resolveOrder(
+                order.id,
+                'RESERVAR',
+                'Existencias verificadas para recuperar la venta',
+                'POS-WOMPI-RECOVERY',
+                app.users.admin.id
+            );
+
+            reviewed = await Order.findById(order._id);
+            assert.equal(reviewed.estado, 'PAGADA');
+            assert.equal(reviewed.estadoPago, 'PAGADO');
+            assert.equal(reviewed.inventario, 'CONFIRMADO');
+            assert.equal((await app.Product.findById(app.product._id)).stock, 8);
+            assert.equal(await Sale.countDocuments({ order: order._id }), 1);
+        });
         await t.test('un pago pendiente conocido mantiene su reserva hasta conciliar', async () => {
             await reset(10);
             const order = await make(app.users.owner);
@@ -442,6 +474,11 @@ test(
             await commerce.confirmCash(order.id, app.users.admin.id);
             await commerce.confirmCash(order.id, app.users.admin.id);
             assert.equal(await Sale.countDocuments(), 1);
+
+            const registeredSale = await Sale.findOne({ order: order._id });
+            assert.equal(registeredSale.cliente, null);
+            assert.equal(String(registeredSale.registradoPor), String(app.users.admin._id));
+
             await assert.rejects(commerce.changeState(order.id, 'ENTREGADA', app.users.admin.id));
             await assert.rejects(commerce.changeState(order.id, 'CANCELADA', app.users.admin.id));
             await commerce.changeState(order.id, 'PREPARANDO', app.users.admin.id);

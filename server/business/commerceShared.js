@@ -41,7 +41,14 @@ function isCashOnDelivery(orderOrMethod) {
     const method = typeof orderOrMethod === 'string' ? orderOrMethod : orderOrMethod?.metodoPago;
     return method === PAYMENT_METHODS.CASH_ON_DELIVERY;
 }
+function isWompiPayment(order) {
+    const method = order?.metodoPago;
 
+    return (
+        WOMPI_METHODS.has(method) ||
+        (order?.canal === 'WOMPI' && !method)
+    );
+}
 function cents(value) {
     try {
         return money.toCents(value);
@@ -106,10 +113,11 @@ module.exports = {
     CASH_METHODS,
     normalizePaymentMethod,
     isCashOnDelivery,
+    isWompiPayment,
     cents,
     textField,
     customerData,
-    isValidObjectId,
     normalizedCart,
+    isValidObjectId,
     validTransactionId,
 };

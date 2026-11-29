@@ -35,7 +35,7 @@
         </td>
 
         <td>
-          <%= venta.cliente?.nombre || 'N/A' %>
+          <%= venta.order?.cliente?.nombre || venta.cliente?.nombre || 'Consumidor Final' %>
         </td>
 
         <td>

@@ -77,7 +77,7 @@
 
             <!-- CLIENTE -->
             <td data-label="Cliente">
-                <%= sale.cliente?.nombre || 'Consumidor Final' %>
+                <%= sale.order?.cliente?.nombre || sale.cliente?.nombre || 'Consumidor Final' %>
             </td>
 
             <td data-label="Pago">
