@@ -24,7 +24,7 @@
                 </div>
 
                 <fieldset class="payment-options">
-                    <legend>Método de pago</legend>
+                    <legend>Opción de pago</legend>
                     <% paymentMethods.forEach((method, index) => { %>
                         <label class="payment-option">
                             <input type="radio" name="metodoPago" value="<%= method.value %>" <%= index === 0 ? 'checked' : '' %> required>
@@ -32,6 +32,7 @@
                         </label>
                     <% }) %>
                 </fieldset>
+                <p class="payment-method-note">Tarjeta y Nequi son preferencias registradas en el pedido. El checkout de Wompi determina los medios disponibles y reporta cuál se usó; esta selección no fuerza el medio final.</p>
 
                 <div class="input-row">
                     <div class="input-group">
@@ -53,6 +54,7 @@
                     <div class="input-group">
                         <label for="department">Departamento</label>
                         <input type="text" id="department" name="department" placeholder="Departamento">
+                        <small>Requerido para pagos Wompi; opcional para efectivo.</small>
                     </div>
                     <div class="input-group">
                         <label for="city">Ciudad</label>
@@ -90,6 +92,32 @@
         </div>
     </form>
 </div>
+
+<script nonce="<%= cspNonce %>">
+    (() => {
+        const form = document.querySelector('form[action="/carrito/checkout_admin"]');
+        const department = form?.querySelector('#department');
+        const paymentMethods = form?.querySelectorAll('input[name="metodoPago"]');
+        if (!department || !paymentMethods) return;
+
+        const wompiMethods = new Set(['WOMPI_CARD', 'WOMPI_NEQUI']);
+        const updateDepartmentRequirement = () => {
+            const requiresDepartment = [...paymentMethods].some(
+                (method) => method.checked && wompiMethods.has(method.value)
+            );
+            department.required = requiresDepartment;
+            department.setCustomValidity(
+                requiresDepartment && !department.value.trim()
+                    ? 'Indica el departamento de envío para pagar con Wompi.'
+                    : ''
+            );
+        };
+
+        paymentMethods.forEach((method) => method.addEventListener('change', updateDepartmentRequirement));
+        department.addEventListener('input', updateDepartmentRequirement);
+        updateDepartmentRequirement();
+    })();
+</script>
 
 <!-- include footer -->
 <%- include('../../include/_footerAdmin') %>

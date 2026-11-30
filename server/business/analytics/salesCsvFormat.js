@@ -1,4 +1,5 @@
 const money = require('../../services/money');
+const { paymentMethodReportLabel } = require('../paymentMethodPresentation');
 
 const COLUMNS = Object.freeze([
     'id_venta',
@@ -100,7 +101,7 @@ function rowValues(row) {
         amount(row.costoEnvioCents, row.costoEnvio),
         amount(row.descuentoCents, row.descuento),
         amount(row.totalCents, row.total),
-        row.paymentMethod || '',
+        paymentMethodReportLabel(row.paymentMethod),
     ];
 }
 

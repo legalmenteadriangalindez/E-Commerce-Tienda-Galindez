@@ -9,7 +9,7 @@ const { validId, BusinessError } = require('./errors');
 async function list(query = {}) {
     const filters = analyticsExport.parseFilters(query);
     let page;
-    if (filters.search) {
+    if (filters.search || filters.paymentMethod) {
         const pipeline = search.salesPipeline(filters);
         const totals = await Sale.aggregate([...pipeline, { $count: 'totalItems' }]);
         const requested = adminPagination.requested(query);
@@ -22,7 +22,7 @@ async function list(query = {}) {
         ]);
         const items = await Sale.find({ _id: { $in: ids.map((item) => item._id) } })
             .populate('cliente', 'nombre email telefono')
-            .populate('order', 'numeroOrden canal estado cliente')
+            .populate('order', 'numeroOrden canal estado cliente metodoPago metodoPagoConfirmado')
             .lean();
         const byId = new Map(items.map((item) => [String(item._id), item]));
         page = { items: ids.map((item) => byId.get(String(item._id))).filter(Boolean), pagination: metadata };
@@ -33,7 +33,7 @@ async function list(query = {}) {
             sort: { createdAt: -1, _id: -1 },
             populate: [
                 ['cliente', 'nombre email telefono'],
-                ['order', 'numeroOrden canal estado'],
+                ['order', 'numeroOrden canal estado metodoPago metodoPagoConfirmado'],
             ],
         });
     }

@@ -23,6 +23,7 @@ async function expireReservations() {
                 order.inventario !== 'RESERVADO' ||
                 order.estadoPago !== 'PENDIENTE' ||
                 order.reservaHasta > new Date() ||
+                order.wompiRetryUntil > new Date() ||
                 isCashOnDelivery(order)
             )
                 return;

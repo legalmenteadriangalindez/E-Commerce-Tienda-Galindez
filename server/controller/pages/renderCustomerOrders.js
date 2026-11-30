@@ -4,6 +4,7 @@ const { CommerceError, isValidObjectId, validTransactionId } = require('../../bu
 const raffle = require('../../business/raffleService');
 const { wrap } = require('../../http/handlers');
 const { saveSession } = require('../../http/session');
+const { paymentMethodCaption, paymentMethodLabel } = require('../../business/paymentMethodPresentation');
 
 exports.myOrders = wrap(async (req, res) => {
     const page = Math.max(1, Math.min(Number.parseInt(req.query.page, 10) || 1, 100000));
@@ -20,6 +21,8 @@ exports.myOrders = wrap(async (req, res) => {
         page: customerPage.page,
         more: customerPage.more,
         user: req.usuarioActual,
+        paymentMethodCaption,
+        paymentMethodLabel,
     });
 });
 exports.orderStatus = wrap(async (req, res) => {
@@ -55,5 +58,7 @@ exports.orderStatus = wrap(async (req, res) => {
         notice,
         hasPaymentPending,
         user: req.usuarioActual,
+        paymentMethodCaption,
+        paymentMethodLabel,
     });
 });

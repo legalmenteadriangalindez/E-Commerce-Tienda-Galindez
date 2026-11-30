@@ -11,7 +11,13 @@ const DEFAULT_MAX_ROWS = 100000;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const PAYMENT_STATUSES = Object.freeze(['PAGADO', 'PENDIENTE', 'FALLIDO', 'RECHAZADO', 'REEMBOLSADO']);
 const CHANNELS = Object.freeze(['WOMPI', 'CAJA', 'WEB']);
-const PAYMENT_METHODS = Object.freeze(['WOMPI_CARD', 'WOMPI_NEQUI', 'CASH_ON_DELIVERY', 'CASH_AT_COUNTER']);
+const PAYMENT_METHODS = Object.freeze([
+    'WOMPI_CARD',
+    'WOMPI_NEQUI',
+    'WOMPI_OTHER',
+    'CASH_ON_DELIVERY',
+    'CASH_AT_COUNTER',
+]);
 class SaleExportFilterError extends Error {
     constructor(message) {
         super(message);
@@ -80,15 +86,7 @@ async function saleFindFilter(filters) {
     }
     const orderFilter = {};
     if (filters.channel) orderFilter.canal = filters.channel;
-    if (filters.paymentMethod) {
-        orderFilter.$or = [{ metodoPago: filters.paymentMethod }, { metodoPagoConfirmado: filters.paymentMethod }];
-        if (filters.paymentMethod === 'CASH_AT_COUNTER') {
-            orderFilter.$or.push({ canal: 'CAJA', metodoPago: { $exists: false } });
-        }
-        if (filters.paymentMethod === 'WOMPI_CARD') {
-            orderFilter.$or.push({ canal: 'WOMPI', metodoPago: { $exists: false } });
-        }
-    }
+    if (filters.paymentMethod) Object.assign(orderFilter, adminSearch.paymentMethodMatch(filters.paymentMethod));
     if (Object.keys(orderFilter).length) {
         const orderIds = await Order.find(orderFilter).distinct('_id');
         filter.order = { $in: orderIds };

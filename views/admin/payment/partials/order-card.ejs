@@ -12,12 +12,12 @@
 
         <div class="ap-order-facts">
           <div><span>Cliente</span><strong><%= order.cliente.nombre %></strong></div>
-          <div><span>Medio de pago</span><strong><%= order.paymentMethodLabel %></strong></div>
+          <div><span><%= order.paymentMethodCaption %></span><strong><%= order.paymentMethodLabel %></strong></div>
           <div><span>Canal</span><strong><%= order.canal || 'Anterior a esta versión' %></strong></div>
           <div><span>Inventario</span><strong><%= order.inventario || 'Revisar historial' %></strong></div>
           <div><span>Repartidor</span><strong><%= order.repartidor?.nombre || 'Sin asignar' %></strong></div>
           <% if (order.metodoPagoConfirmado) { %>
-            <div><span>Método reportado por Wompi</span><strong><%= order.metodoPagoConfirmado %></strong></div>
+            <div><span>Medio reportado por Wompi</span><strong><%= order.paymentMethodConfirmedLabel %></strong></div>
           <% } %>
         </div>
 

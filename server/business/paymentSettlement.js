@@ -9,6 +9,20 @@ const persistence = require('./paymentPersistence');
 const validation = require('./paymentValidation');
 const { CommerceError } = require('./commerceShared');
 
+const WOMPI_RETRY_WINDOW_MS = 3 * 60 * 1000;
+const FINAL_FAILURE_STATUSES = new Set(['DECLINED', 'VOIDED', 'ERROR']);
+
+function retryDeadline(transaction, existingDeadline) {
+    if (existingDeadline && Number.isFinite(new Date(existingDeadline).getTime())) {
+        return new Date(existingDeadline);
+    }
+
+    const finalizedAt = Date.parse(transaction.finalized_at || '');
+    const now = Date.now();
+    const startedAt = Number.isFinite(finalizedAt) && finalizedAt <= now ? finalizedAt : now;
+    return new Date(startedAt + WOMPI_RETRY_WINDOW_MS);
+}
+
 async function applyTransaction(transaction) {
     const id = validation.transactionId(transaction);
     validation.transactionStatus(transaction.status);
@@ -61,6 +75,7 @@ async function applyTransaction(transaction) {
         if (transaction.status === 'APPROVED') {
             const inventoryWasReserved = order.inventario === 'RESERVADO';
             order.estadoPago = 'PAGADO';
+            order.wompiRetryUntil = null;
             order.wompiTransactionId = id;
             order.pagoConfirmadoEn = new Date();
             if (order.inventario === 'RESERVADO') {
@@ -87,15 +102,40 @@ async function applyTransaction(transaction) {
             await raffle.recordEligibleOrder(order, session);
             delivery.trackState(order, order.estado);
             await notifications.queueStatus(order, session);
+            await persistence.closeOtherFinalFailureEvents(order._id, id, session);
         } else {
+            if (
+                FINAL_FAILURE_STATUSES.has(transaction.status) &&
+                order.estadoPago === 'PENDIENTE' &&
+                order.inventario === 'RESERVADO'
+            ) {
+                const retryUntil = retryDeadline(transaction, order.wompiRetryUntil);
+                order.wompiRetryUntil = retryUntil;
+                const otherAttemptPending = await persistence.hasOtherPendingTransaction(order._id, id, session);
+                if (retryUntil > new Date() || otherAttemptPending) {
+                    event.estado = 'PENDIENTE';
+                    event.detalle = otherAttemptPending
+                        ? 'Intento fallido; hay otra transacción Wompi pendiente.'
+                        : 'Intento fallido; se conserva la reserva durante la ventana de reintento de Wompi.';
+                    order.incidenciaPago = otherAttemptPending
+                        ? 'Wompi está confirmando otro intento de pago.'
+                        : 'Intento fallido; esperando una posible transacción de reintento de Wompi.';
+                    await persistence.saveOrder(order, session);
+                    await persistence.saveEvent(event, session);
+                    return order;
+                }
+            }
+
             await inventory.release(order, session, {
                 actorName: 'Wompi',
                 reason: 'Reserva liberada porque Wompi rechazó el pago',
             });
             order.estadoPago = 'RECHAZADO';
             order.estado = 'CANCELADA';
+            order.wompiRetryUntil = null;
             event.estado = 'PROCESADO';
             event.detalle = '';
+            await persistence.closeOtherFinalFailureEvents(order._id, id, session);
             delivery.trackState(order, order.estado);
             await notifications.queueStatus(order, session);
         }

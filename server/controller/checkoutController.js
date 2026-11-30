@@ -3,6 +3,15 @@ const payments = require('../business/paymentService');
 const cartSession = require('./cartSession');
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
+function validateWompiShippingDepartment(paymentMethod, body) {
+    if (
+        commerce.WOMPI_METHODS.has(paymentMethod) &&
+        (typeof body?.department !== 'string' || !body.department.trim())
+    ) {
+        throw new commerce.CommerceError('Indica el departamento de envío para pagar con Wompi.');
+    }
+}
+
 exports.checkout = wrap(async (req, res) => {
     const paymentMethod = commerce.normalizePaymentMethod(req.body.metodoPago, 'WOMPI');
     if (commerce.WOMPI_METHODS.has(paymentMethod) && !commerce.paymentsEnabled())
@@ -11,6 +20,7 @@ exports.checkout = wrap(async (req, res) => {
         throw new commerce.CommerceError('Verifica tu correo antes de comprar.', 403);
     if (req.body.claveCheckout !== req.session.claveCheckout)
         throw new commerce.CommerceError('Recarga el formulario antes de pagar.', 409);
+    validateWompiShippingDepartment(paymentMethod, req.body);
     const order = await commerce.createOrder({
         userId: req.session.user._id,
         cart: req.session.cart,
@@ -34,6 +44,7 @@ exports.checkout_admin = wrap(async (req, res) => {
     const paymentMethod = commerce.normalizePaymentMethod(req.body.metodoPago, 'CAJA');
     if (commerce.WOMPI_METHODS.has(paymentMethod) && !commerce.paymentsEnabled())
         throw new commerce.CommerceError('Los pagos en línea todavía no están habilitados.', 503);
+    validateWompiShippingDepartment(paymentMethod, req.body);
     const order = await commerce.createOrder({
         userId: req.session.user._id,
         cart: req.session.cart,

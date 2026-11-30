@@ -89,6 +89,39 @@ async function hasPendingEvent(orderId, session) {
     return Boolean(await withSession(PaymentEvent.exists({ order: orderId, estado: 'PENDIENTE' }), session));
 }
 
+async function hasOtherPendingTransaction(orderId, transactionId, session) {
+    return Boolean(
+        await withSession(
+            PaymentEvent.exists({
+                order: orderId,
+                transactionId: { $ne: transactionId },
+                estado: 'PENDIENTE',
+                status: 'PENDING',
+            }),
+            session
+        )
+    );
+}
+
+function closeOtherFinalFailureEvents(orderId, transactionId, session) {
+    const options = session ? { session } : {};
+    return PaymentEvent.updateMany(
+        {
+            order: orderId,
+            transactionId: { $ne: transactionId },
+            estado: 'PENDIENTE',
+            status: { $in: ['DECLINED', 'VOIDED', 'ERROR'] },
+        },
+        {
+            $set: {
+                estado: 'PROCESADO',
+                detalle: 'Intento finalizado al resolver el pago de la orden.',
+            },
+        },
+        options
+    );
+}
+
 async function listPendingEvents(limit = 30) {
     const safeLimit = Math.max(1, Math.min(Number(limit) || 30, 100));
     return PaymentEvent.find({ estado: { $in: ['REVISION', 'PENDIENTE'] } })
@@ -156,6 +189,8 @@ module.exports = {
     recordSale,
     enqueue,
     hasPendingEvent,
+    hasOtherPendingTransaction,
+    closeOtherFinalFailureEvents,
     listPendingEvents,
     listMaintenanceEvents,
     eventByTransaction,

@@ -22,8 +22,8 @@ const validSandboxPayments = {
     WOMPI_ENV: 'sandbox',
     WOMPI_PUBLIC_KEY: 'pub_test_123',
     WOMPI_PRIVATE_KEY: 'prv_test_123',
-    WOMPI_INTEGRITY_KEY: 'clave-integridad',
-    WOMPI_EVENTS_KEY: 'clave-eventos',
+    WOMPI_INTEGRITY_KEY: 'test_integrity_clave',
+    WOMPI_EVENTS_KEY: 'test_events_clave',
 };
 
 test('valida la configuración básica sin requerir opciones de producción', () => {
@@ -79,6 +79,8 @@ test('valida claves Wompi de acuerdo con el ambiente configurado', () => {
             WOMPI_ENV: 'production',
             WOMPI_PUBLIC_KEY: 'pub_prod_123',
             WOMPI_PRIVATE_KEY: 'prv_prod_123',
+            WOMPI_INTEGRITY_KEY: 'prod_integrity_clave',
+            WOMPI_EVENTS_KEY: 'prod_events_clave',
         }),
         []
     );

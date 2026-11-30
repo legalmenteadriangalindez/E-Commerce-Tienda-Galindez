@@ -1,12 +1,58 @@
 const payments = require('../../business/paymentService');
 const orders = require('../../business/orderService');
-const { CommerceError, isValidObjectId, validTransactionId } = require('../../business/commerceShared');
+const {
+    CommerceError,
+    isValidObjectId,
+    isWompiPayment,
+    validTransactionId,
+} = require('../../business/commerceShared');
 const catalogPagination = require('../../services/catalogPagination');
 const { presentAdminPaymentEvent, presentAdminPaymentOrder } = require('../../pages/paymentOrderViewModel');
 const { wrap } = require('../../http/handlers');
 const { saveSession } = require('../../http/session');
 
+async function handleWompiReturn(req) {
+    if (!req.query || !Object.prototype.hasOwnProperty.call(req.query, 'id')) return null;
+
+    const transactionId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    const orderId = typeof req.query.order === 'string' ? req.query.order.trim() : '';
+    const redirectUrl = isValidObjectId(orderId)
+        ? `/admin/payments?order=${encodeURIComponent(orderId)}`
+        : '/admin/payments';
+
+    if (!validTransactionId(transactionId) || !isValidObjectId(orderId)) {
+        req.session.commerceNotice =
+            'No se pudo validar el retorno de Wompi. No se aplicaron cambios; verifica el pago desde la conciliación administrativa.';
+        await saveSession(req);
+        return redirectUrl;
+    }
+
+    const expectedOrder = await orders.get(orderId);
+    if (!isWompiPayment(expectedOrder)) {
+        req.session.commerceNotice =
+            'El retorno de Wompi no corresponde a un pedido con pago en línea. No se aplicaron cambios.';
+        await saveSession(req);
+        return redirectUrl;
+    }
+
+    try {
+        // La conciliación consulta Wompi en el servidor y verifica que la
+        // referencia de la transacción coincida con este pedido.
+        await payments.reconcile(transactionId, undefined, expectedOrder);
+        req.session.commerceNotice = 'Retorno de Wompi consultado. Revisa el estado actualizado del pedido.';
+    } catch {
+        req.session.commerceNotice =
+            'No se pudo verificar el retorno de Wompi. El pedido conserva su estado; si sigue pendiente, espera el webhook o realiza una conciliación manual.';
+    }
+
+    await saveSession(req);
+    return redirectUrl;
+}
+
 exports.adminPayments = wrap(async (req, res) => {
+    const returnUrl = await handleWompiReturn(req);
+    if (returnUrl) return res.redirect(303, returnUrl);
+
     const page = Math.max(1, Math.min(Number.parseInt(req.query.page, 10) || 1, 100000));
     const limit = 10;
     const paymentPage = await orders.listAdminPayments(req.query.order, page, limit);

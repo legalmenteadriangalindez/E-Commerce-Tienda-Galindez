@@ -5,16 +5,8 @@
   <p><%= order.numeroOrden %></p>
   <% if (notice) { %><p role="status" class="commerce-notice"><%= notice %></p><% } %>
   <article class="commerce-card">
-    <p>Medio de pago:
-      <strong>
-        <%= order.metodoPago === 'CASH_ON_DELIVERY'
-          ? 'Efectivo contra entrega'
-          : order.metodoPago === 'WOMPI_NEQUI'
-            ? 'Nequi con Wompi'
-            : 'Tarjeta con Wompi' %>
-      </strong>
-    </p>
-    <% if (order.metodoPagoConfirmado) { %><p>Wompi confirmó: <strong><%= order.metodoPagoConfirmado %></strong></p><% } %>
+    <% const shownPaymentMethod = order.metodoPagoConfirmado || order.metodoPago || (order.canal === 'CAJA' ? 'CASH_AT_COUNTER' : 'WOMPI_CARD'); %>
+    <p><%= paymentMethodCaption(order.metodoPago, order.metodoPagoConfirmado) %>: <strong><%= paymentMethodLabel(shownPaymentMethod) %></strong></p>
     <p>Pago: <strong><%= order.estadoPago %></strong></p>
     <p>Pedido: <strong><%= order.estado %></strong></p>
     <% if (order.estado === 'REQUIERE_REVISION') { %>

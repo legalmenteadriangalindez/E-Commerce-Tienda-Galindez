@@ -1,5 +1,9 @@
 'use strict';
 const { isWompiPayment } = require('../business/commerceShared');
+const {
+    paymentMethodCaption,
+    paymentMethodLabel: formatPaymentMethod,
+} = require('../business/paymentMethodPresentation');
 function plainObject(value) {
     if (value && typeof value.toObject === 'function') return value.toObject();
     return value || {};
@@ -7,21 +11,17 @@ function plainObject(value) {
 
 function presentAdminPaymentOrder(value) {
     const order = plainObject(value);
-    const paymentMethod = order.metodoPago || (order.canal === 'CAJA' ? 'CASH_AT_COUNTER' : '');
+    const paymentMethod = order.metodoPago || (order.canal === 'CAJA' ? 'CASH_AT_COUNTER' : 'WOMPI_CARD');
     const cashOnDelivery = order.metodoPago === 'CASH_ON_DELIVERY';
     const isCashPayment = ['CASH_AT_COUNTER', 'CASH_ON_DELIVERY'].includes(paymentMethod);
 
-    let paymentMethodLabel = 'Tarjeta con Wompi';
-    if (cashOnDelivery) paymentMethodLabel = 'Efectivo contra entrega';
-    else if (order.metodoPago === 'CASH_AT_COUNTER' || (order.canal === 'CAJA' && !order.metodoPago)) {
-        paymentMethodLabel = 'Efectivo en caja';
-    } else if (order.metodoPago === 'WOMPI_NEQUI') {
-        paymentMethodLabel = 'Nequi con Wompi';
-    }
+    const paymentMethodLabel = formatPaymentMethod(paymentMethod);
 
     return {
         ...order,
         paymentMethodLabel,
+        paymentMethodCaption: paymentMethodCaption(paymentMethod),
+        paymentMethodConfirmedLabel: formatPaymentMethod(order.metodoPagoConfirmado),
         canConfirmCash:
             isCashPayment && order.estadoPago === 'PENDIENTE' && ['RESERVADO', 'CONFIRMADO'].includes(order.inventario),
         confirmCashLabel: cashOnDelivery ? 'Confirmar efectivo recibido' : 'Confirmar pago recibido',

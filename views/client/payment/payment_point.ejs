@@ -62,9 +62,9 @@
                 </div>
 
                 <div class="payment-methods">
-                    <div class="section-title section-title-spaced"><i class="fas fa-credit-card"></i><span>Método de pago</span></div>
+                    <div class="section-title section-title-spaced"><i class="fas fa-credit-card"></i><span>Cómo pagar</span></div>
                     <fieldset class="payment-options">
-                        <legend>Elige cómo pagar</legend>
+                        <legend>Elige una opción</legend>
                         <% paymentMethods.forEach((method, index) => { %>
                             <label class="payment-option">
                                 <input type="radio" name="metodoPago" value="<%= method.value %>" <%= index === 0 ? 'checked' : '' %> required>
@@ -74,9 +74,9 @@
                     </fieldset>
                     <div class="payment-wompi-info payment-security">
                         <i class="fas fa-shield-halved payment-security-icon"></i>
-                        <h3>Tarjetas y Nequi con Wompi</h3>
+                        <h3>Pago seguro con Wompi</h3>
                         <p>Al confirmar tu pedido serás redirigido a la plataforma segura de Wompi para completar tu pago.</p>
-                        <p>La disponibilidad final de tarjeta o Nequi depende de los medios habilitados en tu cuenta Wompi.</p>
+                        <p>Tarjeta y Nequi son preferencias registradas en tu pedido. El checkout de Wompi determina los medios disponibles y reporta cuál se usó; esta selección no fuerza el medio final.</p>
                         <p>Si eliges efectivo contra entrega, no serás enviado a Wompi: pagarás al recibir y el repartidor confirmará la entrega.</p>
                     </div>
                 </div>

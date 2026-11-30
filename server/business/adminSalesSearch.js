@@ -31,6 +31,70 @@ function salesSearchMatch(search) {
     return { $or: choices };
 }
 
+function fieldIsEmpty(field) {
+    return { $or: [{ [field]: { $exists: false } }, { [field]: null }, { [field]: '' }] };
+}
+
+function legacyMethodMatches(method, orderMethodField, confirmedField, saleMethodField) {
+    const choices = [{ [orderMethodField]: method }];
+    if (saleMethodField) {
+        choices.push({ $and: [fieldIsEmpty(orderMethodField), { [saleMethodField]: method }] });
+    }
+    return { $and: [fieldIsEmpty(confirmedField), { $or: choices }] };
+}
+
+function paymentMethodMatch(method, { orderPrefix = '', saleField = null } = {}) {
+    const orderMethodField = `${orderPrefix}metodoPago`;
+    const confirmedField = `${orderPrefix}metodoPagoConfirmado`;
+    const channelField = `${orderPrefix}canal`;
+    const saleMethodField = saleField;
+    const methodMatches = (legacyMethod) =>
+        legacyMethodMatches(legacyMethod, orderMethodField, confirmedField, saleMethodField);
+    let choices;
+
+    if (method === 'WOMPI_CARD') {
+        choices = [{ [confirmedField]: { $in: ['CARD', 'WOMPI_CARD'] } }, methodMatches('WOMPI_CARD')];
+        const missingLegacyMethod = fieldIsEmpty(orderMethodField);
+        if (saleMethodField) {
+            missingLegacyMethod.$and = [
+                ...(missingLegacyMethod.$and || []),
+                fieldIsEmpty(saleMethodField),
+            ];
+        }
+        choices.push({
+            $and: [
+                fieldIsEmpty(confirmedField),
+                missingLegacyMethod,
+                { [channelField]: 'WOMPI' },
+            ],
+        });
+    } else if (method === 'WOMPI_NEQUI') {
+        choices = [{ [confirmedField]: { $in: ['NEQUI', 'WOMPI_NEQUI'] } }, methodMatches('WOMPI_NEQUI')];
+    } else if (method === 'WOMPI_OTHER') {
+        choices = [
+            {
+                $and: [
+                    { [confirmedField]: { $exists: true } },
+                    { [confirmedField]: { $nin: [null, '', 'CARD', 'NEQUI', 'WOMPI_CARD', 'WOMPI_NEQUI'] } },
+                ],
+            },
+        ];
+    } else if (method === 'CASH_AT_COUNTER') {
+        choices = [methodMatches('CASH_AT_COUNTER')];
+        choices.push({
+            $and: [
+                fieldIsEmpty(confirmedField),
+                fieldIsEmpty(orderMethodField),
+                { [channelField]: 'CAJA' },
+            ],
+        });
+    } else {
+        choices = [methodMatches(method)];
+    }
+
+    return { $or: choices };
+}
+
 function salesPipeline(filters) {
     const match = {};
     if (filters.status) match.estadoPago = filters.status;
@@ -54,22 +118,7 @@ function salesPipeline(filters) {
     ];
     if (filters.channel) pipeline.push({ $match: { 'order.canal': filters.channel } });
     if (filters.paymentMethod) {
-        const paymentMatches = [
-            { 'order.metodoPago': filters.paymentMethod },
-            { 'order.metodoPagoConfirmado': filters.paymentMethod },
-            { metodoPago: filters.paymentMethod },
-        ];
-        if (filters.paymentMethod === 'CASH_AT_COUNTER') {
-            paymentMatches.push({ 'order.canal': 'CAJA', 'order.metodoPago': { $exists: false } });
-        }
-        if (filters.paymentMethod === 'WOMPI_CARD') {
-            paymentMatches.push({ 'order.canal': 'WOMPI', 'order.metodoPago': { $exists: false } });
-        }
-        pipeline.push({
-            $match: {
-                $or: paymentMatches,
-            },
-        });
+        pipeline.push({ $match: paymentMethodMatch(filters.paymentMethod, { orderPrefix: 'order.', saleField: 'metodoPago' }) });
     }
 
     if (filters.search) {
@@ -109,4 +158,11 @@ async function orderSearchFilter(value) {
     return { $or: choices };
 }
 
-module.exports = { normalizeSearch, searchPattern, salesSearchMatch, salesPipeline, orderSearchFilter };
+module.exports = {
+    normalizeSearch,
+    searchPattern,
+    salesSearchMatch,
+    paymentMethodMatch,
+    salesPipeline,
+    orderSearchFilter,
+};

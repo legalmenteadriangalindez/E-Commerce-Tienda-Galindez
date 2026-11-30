@@ -3,6 +3,7 @@ const pagination = require('../../services/catalogPagination');
 const sales = require('../../business/salesService');
 const analytics = require('../../business/analyticsService');
 const analyticsExport = require('../../business/analytics/analyticsExport');
+const { paymentMethodCaption, paymentMethodLabel } = require('../../business/paymentMethodPresentation');
 
 function bestSellingPeriod(value, now = new Date()) {
     const key = value === 'week' || value === 'month' ? value : 'all';
@@ -40,6 +41,8 @@ exports.sales = wrap(async (req, res) => {
         channels: analyticsExport.CHANNELS,
         paymentMethods: analyticsExport.PAYMENT_METHODS,
         exportUrl: '/api/ventas/export.csv' + (query ? '?' + query : ''),
+        paymentMethodLabel,
+        paymentMethodCaption,
     });
 });
 exports.saleDetailView = wrap(async (req, res) => {

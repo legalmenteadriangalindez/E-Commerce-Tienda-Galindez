@@ -50,13 +50,13 @@ exports.checkout = (admin) =>
                       },
                       {
                           value: 'WOMPI_CARD',
-                          label: 'Tarjeta con Wompi',
-                          description: 'El cliente completa el pago seguro en Wompi.',
+                          label: 'Wompi (preferencia: tarjeta)',
+                          description: 'La preferencia queda registrada; Wompi confirma el medio disponible y usado.',
                       },
                       {
                           value: 'WOMPI_NEQUI',
-                          label: 'Nequi con Wompi',
-                          description: 'Wompi mostrará el flujo disponible para Nequi.',
+                          label: 'Wompi (preferencia: Nequi)',
+                          description: 'La preferencia queda registrada; Wompi confirma el medio disponible y usado.',
                       },
                       {
                           value: 'CASH_ON_DELIVERY',
@@ -67,13 +67,13 @@ exports.checkout = (admin) =>
                 : [
                       {
                           value: 'WOMPI_CARD',
-                          label: 'Tarjeta con Wompi',
-                          description: 'Pago seguro en el checkout de Wompi.',
+                          label: 'Wompi (preferencia: tarjeta)',
+                          description: 'La preferencia queda registrada; Wompi confirma el medio disponible y usado.',
                       },
                       {
                           value: 'WOMPI_NEQUI',
-                          label: 'Nequi con Wompi',
-                          description: 'Selecciona Nequi en Wompi si está habilitado para tu comercio.',
+                          label: 'Wompi (preferencia: Nequi)',
+                          description: 'La preferencia queda registrada; Wompi confirma el medio disponible y usado.',
                       },
                       {
                           value: 'CASH_ON_DELIVERY',

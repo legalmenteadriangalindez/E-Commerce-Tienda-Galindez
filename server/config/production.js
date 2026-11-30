@@ -64,15 +64,20 @@ function validatePaymentSettings(env) {
     }
 
     const mode = env.WOMPI_ENV === 'production' ? 'prod' : 'test';
-    if (!(env.WOMPI_PUBLIC_KEY || '').startsWith(`pub_${mode}_`)) {
-        errors.push('WOMPI_PUBLIC_KEY no coincide con WOMPI_ENV.');
-    }
-    if (!(env.WOMPI_PRIVATE_KEY || '').startsWith(`prv_${mode}_`)) {
-        errors.push('WOMPI_PRIVATE_KEY no coincide con WOMPI_ENV.');
-    }
+    const keyPrefixes = {
+        WOMPI_PUBLIC_KEY: `pub_${mode}_`,
+        WOMPI_PRIVATE_KEY: `prv_${mode}_`,
+        WOMPI_INTEGRITY_KEY: `${mode}_integrity_`,
+        WOMPI_EVENTS_KEY: `${mode}_events_`,
+    };
 
-    for (const name of WOMPI_SECRET_NAMES) {
-        if (!env[name]) errors.push(`Falta ${name}.`);
+    for (const [name, prefix] of Object.entries(keyPrefixes)) {
+        const value = typeof env[name] === 'string' ? env[name] : '';
+        if (WOMPI_SECRET_NAMES.includes(name) && !value) {
+            errors.push(`Falta ${name}.`);
+        } else if (!value.startsWith(prefix)) {
+            errors.push(`${name} no coincide con WOMPI_ENV.`);
+        }
     }
 
     return errors;

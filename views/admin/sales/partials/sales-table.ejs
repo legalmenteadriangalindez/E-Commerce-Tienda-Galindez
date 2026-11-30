@@ -9,6 +9,7 @@
             <th>Cantidad</th>
             <th>Cliente</th>
             <th>Pago</th>
+            <th>Medio reportado</th>
             <th>Canal</th>
             <th>Total</th>
             <th>Detalles</th>
@@ -84,6 +85,11 @@
                 <span class="sales-status-badge sales-status-badge--<%= String(sale.estadoPago || '').toLowerCase() %>">
                     <%= sale.estadoPago || 'Sin estado' %>
                 </span>
+            </td>
+
+            <td data-label="Medio reportado">
+                <% const paymentMethod = sale.order?.metodoPagoConfirmado || sale.order?.metodoPago || sale.metodoPago; %>
+                <%= paymentMethodCaption(sale.order?.metodoPago || sale.metodoPago, sale.order?.metodoPagoConfirmado) %>: <%= paymentMethodLabel(paymentMethod) || 'Sin dato' %>
             </td>
 
             <td data-label="Canal">

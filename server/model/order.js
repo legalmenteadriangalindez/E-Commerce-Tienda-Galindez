@@ -111,6 +111,8 @@ const orderSchema = new mongoose.Schema(
         metodoPagoConfirmado: { type: String, maxlength: 40 },
         inventario: { type: String, enum: ['RESERVADO', 'CONFIRMADO', 'LIBERADO', 'REVISION'] },
         reservaHasta: Date,
+        // Conserva la reserva mientras Wompi permite reintentar con la misma referencia.
+        wompiRetryUntil: Date,
         incidenciaPago: { type: String, maxlength: 500 },
         confirmadoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'userdb' },
         pagoConfirmadoEn: Date,
