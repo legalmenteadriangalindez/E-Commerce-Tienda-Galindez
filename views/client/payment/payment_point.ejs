@@ -4,7 +4,7 @@
 <div class="checkout-wrapper">
     <div class="checkout-header">
         <h1><i class="fas fa-store"></i> Finaliza tu pedido</h1>
-        <div class="badge-secure"><i class="fas fa-lock"></i> Wompi o efectivo contra entrega</div>
+        <div class="badge-secure"><i class="fas fa-lock"></i> Solo contraentrega</div>
     </div>
 
     <form action="/carrito/checkout" method="POST">
@@ -65,26 +65,37 @@
                     <div class="section-title section-title-spaced"><i class="fas fa-credit-card"></i><span>Cómo pagar</span></div>
                     <fieldset class="payment-options">
                         <legend>Elige una opción</legend>
-                        <% paymentMethods.forEach((method, index) => { %>
-                            <label class="payment-option">
-                                <input type="radio" name="metodoPago" value="<%= method.value %>" <%= index === 0 ? 'checked' : '' %> required>
-                                <span><strong><%= method.label %></strong><small><%= method.description %></small></span>
+                        <% paymentMethods.forEach((method) => { %>
+                            <label
+                                class="payment-option <%= method.value === 'WOMPI_CARD' || method.value === 'WOMPI_NEQUI' ? 'payment-option--disabled' : '' %>"
+                                <%= method.value === 'WOMPI_CARD' || method.value === 'WOMPI_NEQUI' ? 'aria-disabled="true"' : '' %>
+                            >
+                                <input
+                                    type="radio"
+                                    name="metodoPago"
+                                    value="<%= method.value %>"
+                                    <%= method.value === 'CASH_ON_DELIVERY' ? 'checked' : '' %>
+                                    <%= method.value === 'WOMPI_CARD' || method.value === 'WOMPI_NEQUI' ? 'disabled' : '' %>
+                                    required
+                                >
+                                <span>
+                                    <strong><%= method.value === 'CASH_ON_DELIVERY' ? 'Contraentrega (efectivo o Nequi)' : method.label %></strong>
+                                    <small><%= method.value === 'WOMPI_CARD' || method.value === 'WOMPI_NEQUI' ? 'No disponible temporalmente.' : method.value === 'CASH_ON_DELIVERY' ? 'Paga al recibir tu pedido: en efectivo o mediante transferencia a Nequi.' : method.description %></small>
+                                </span>
                             </label>
                         <% }) %>
                     </fieldset>
-                    <div class="payment-wompi-info payment-security">
-                        <i class="fas fa-shield-halved payment-security-icon"></i>
-                        <h3>Pago seguro con Wompi</h3>
-                        <p>Al confirmar tu pedido serás redirigido a la plataforma segura de Wompi para completar tu pago.</p>
-                        <p>Tarjeta y Nequi son preferencias registradas en tu pedido. El checkout de Wompi determina los medios disponibles y reporta cuál se usó; esta selección no fuerza el medio final.</p>
-                        <p>Si eliges efectivo contra entrega, no serás enviado a Wompi: pagarás al recibir y el repartidor confirmará la entrega.</p>
+                    <div class="payment-security">
+                        <i class="fas fa-truck payment-security-icon"></i>
+                        <h3>Pago contraentrega</h3>
+                        <p>Por ahora, el único medio disponible es contraentrega. Puedes pagar en efectivo o por Nequi cuando recibas tu pedido.</p>
                     </div>
                 </div>
 
                 <div class="trust-badge">
-                    <span><i class="fas fa-shield-alt"></i> Pago seguro</span>
-                    <span><i class="fas fa-lock"></i> Datos protegidos</span>
-                    <span><i class="fas fa-check-circle"></i> Wompi</span>
+                    <span><i class="fas fa-money-bill-wave"></i> Efectivo</span>
+                    <span><i class="fas fa-mobile-alt"></i> Nequi</span>
+                    <span><i class="fas fa-truck"></i> Pago al recibir</span>
                 </div>
             </div>
 
