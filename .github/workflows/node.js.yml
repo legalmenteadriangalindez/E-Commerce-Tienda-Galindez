@@ -30,6 +30,8 @@ jobs:
               run: npm ci
             - name: ESLint
               run: npm run lint
+            - name: Diagnóstico temporal de formato
+              run: npx prettier scripts/format-changed-files.js
             - name: Formato Prettier
               run: node scripts/format-changed-files.js
             - name: Pruebas unitarias y de rutas
