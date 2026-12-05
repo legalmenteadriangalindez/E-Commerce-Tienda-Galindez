@@ -29,7 +29,9 @@ exports.login = async (req, res) => {
         if (!usuario || usuario.estado !== 'Activo' || !usuario.rol?.nombre) {
             const rateLimited = await req.recordLoginFailure?.();
             return rateLimited
-                ? res.status(429).send('Demasiados intentos de inicio de sesión. Espera unos minutos e inténtalo de nuevo.')
+                ? res
+                      .status(429)
+                      .send('Demasiados intentos de inicio de sesión. Espera unos minutos e inténtalo de nuevo.')
                 : res.status(401).send('Credenciales inválidas');
         }
 
@@ -50,9 +52,9 @@ exports.login = async (req, res) => {
         // conservan el flujo de acceso actual.
         if (hasPermission(usuario, P.ADMIN_ACCESS)) {
             await authSession.beginAdminMfaChallenge(req, usuario, rememberMe);
-            return res.redirect(usuario.mfaEnabled && usuario.mfaSecretEncrypted
-                ? '/admin/mfa/verify'
-                : '/admin/mfa/setup');
+            return res.redirect(
+                usuario.mfaEnabled && usuario.mfaSecretEncrypted ? '/admin/mfa/verify' : '/admin/mfa/setup'
+            );
         }
 
         await authSession.establishAuthenticatedSession(req, usuario, { rememberMe });
