@@ -19,7 +19,7 @@ npm run dev
 
 Abre http://localhost:3000. El correo se muestra en la terminal local si no configuraste Brevo. Para crear el administrador local, completa `LOCAL_ADMIN_EMAIL` y `LOCAL_ADMIN_PASSWORD` y repite `npm run seed:local`.
 
-Los pagos en línea están desactivados inicialmente. Para probar tarjeta o Nequi con el Checkout Web de Wompi, configura las cuatro claves sandbox y `PAYMENTS_ENABLED=true`. El efectivo contra entrega funciona sin activar Wompi; desde el punto de pago administrativo también puedes registrar efectivo en caja.
+Los pagos Wompi están desactivados inicialmente. Para reactivarlos deliberadamente, configura las cuatro claves sandbox y establece tanto `PAYMENTS_ENABLED=true` como `WOMPI_CHECKOUT_ENABLED=true`. Mientras el segundo interruptor esté ausente o en `false`, el servidor rechaza nuevos pagos Wompi aunque la primera variable esté activa. El efectivo contra entrega y el registro de efectivo en caja funcionan sin activar Wompi.
 
 ## Crear y activar cuentas
 

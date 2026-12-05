@@ -25,14 +25,28 @@
 
                 <fieldset class="payment-options">
                     <legend>Opción de pago</legend>
-                    <% paymentMethods.forEach((method, index) => { %>
-                        <label class="payment-option">
-                            <input type="radio" name="metodoPago" value="<%= method.value %>" <%= index === 0 ? 'checked' : '' %> required>
-                            <span><strong><%= method.label %></strong><small><%= method.description %></small></span>
+                    <% paymentMethods.forEach((method) => { %>
+                        <% const wompiDisabled = ['WOMPI_CARD', 'WOMPI_NEQUI'].includes(method.value); %>
+                        <label
+                            class="payment-option <%= wompiDisabled ? 'payment-option--disabled' : '' %>"
+                            <%= wompiDisabled ? 'aria-disabled="true"' : '' %>
+                        >
+                            <input
+                                type="radio"
+                                name="metodoPago"
+                                value="<%= method.value %>"
+                                <%= method.value === 'CASH_AT_COUNTER' ? 'checked' : '' %>
+                                <%= wompiDisabled ? 'disabled' : '' %>
+                                required
+                            >
+                            <span>
+                                <strong><%= method.label %></strong>
+                                <small><%= wompiDisabled ? 'No disponible temporalmente.' : method.description %></small>
+                            </span>
                         </label>
                     <% }) %>
                 </fieldset>
-                <p class="payment-method-note">Tarjeta y Nequi son preferencias registradas en el pedido. El checkout de Wompi determina los medios disponibles y reporta cuál se usó; esta selección no fuerza el medio final.</p>
+                <p class="payment-method-note">Los pagos Wompi están desactivados temporalmente. Puedes seguir registrando efectivo en caja o contraentrega.</p>
 
                 <div class="input-row">
                     <div class="input-group">

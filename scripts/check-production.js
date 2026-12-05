@@ -4,6 +4,11 @@ const { validateEnvironment } = require('../server/config/production');
 const errors = validateEnvironment({ ...process.env, NODE_ENV: 'production' });
 if (process.env.PAYMENTS_ENABLED !== 'true')
     errors.push('Los pagos están deshabilitados. Actívalos solo después de probar Wompi sandbox.');
+if (process.env.WOMPI_CHECKOUT_ENABLED !== 'true') {
+    errors.push(
+        'Wompi Checkout está desactivado. Actívalo explícitamente solo cuando autorices reanudar los pagos en línea.'
+    );
+}
 if (process.env.WOMPI_ENV !== 'production')
     errors.push('El cobro real requiere WOMPI_ENV=production y sus claves correspondientes.');
 if (!errors.length) {

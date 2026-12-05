@@ -25,6 +25,8 @@ services:
             sync: false
           - key: PAYMENTS_ENABLED
             value: 'false'
+          - key: WOMPI_CHECKOUT_ENABLED
+            value: 'false'
           - key: WOMPI_ENV
             value: sandbox
           - key: WOMPI_PUBLIC_KEY

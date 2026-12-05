@@ -19,6 +19,7 @@ const validProductionEnvironment = {
 const validSandboxPayments = {
     ...validBaseEnvironment,
     PAYMENTS_ENABLED: 'true',
+    WOMPI_CHECKOUT_ENABLED: 'true',
     WOMPI_ENV: 'sandbox',
     WOMPI_PUBLIC_KEY: 'pub_test_123',
     WOMPI_PRIVATE_KEY: 'prv_test_123',
@@ -70,8 +71,12 @@ test('requiere secretos de sesión largos y evita valores de ejemplo en producci
     }
 });
 
-test('valida claves Wompi de acuerdo con el ambiente configurado', () => {
+test('valida claves Wompi solo cuando el checkout está habilitado explícitamente', () => {
     assert.deepEqual(validateEnvironment({ ...validBaseEnvironment, PAYMENTS_ENABLED: 'false' }), []);
+    assert.deepEqual(
+        validateEnvironment({ ...validBaseEnvironment, PAYMENTS_ENABLED: 'true', WOMPI_CHECKOUT_ENABLED: 'false' }),
+        []
+    );
     assert.deepEqual(validateEnvironment(validSandboxPayments), []);
     assert.deepEqual(
         validateEnvironment({

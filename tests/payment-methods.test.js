@@ -19,6 +19,34 @@ test('normaliza los medios de pago del cliente y del punto de venta', () => {
     assert.throws(() => commerce.normalizePaymentMethod('transferencia', 'WOMPI'), /medio de pago válido/i);
 });
 
+test('el servidor bloquea Wompi por una bandera independiente y permite reactivarlo', async (t) => {
+    const previousPaymentsEnabled = process.env.PAYMENTS_ENABLED;
+    const previousWompiCheckoutEnabled = process.env.WOMPI_CHECKOUT_ENABLED;
+
+    process.env.PAYMENTS_ENABLED = 'true';
+    process.env.WOMPI_CHECKOUT_ENABLED = 'false';
+    t.after(() => {
+        if (previousPaymentsEnabled === undefined) delete process.env.PAYMENTS_ENABLED;
+        else process.env.PAYMENTS_ENABLED = previousPaymentsEnabled;
+        if (previousWompiCheckoutEnabled === undefined) delete process.env.WOMPI_CHECKOUT_ENABLED;
+        else process.env.WOMPI_CHECKOUT_ENABLED = previousWompiCheckoutEnabled;
+    });
+
+    assert.equal(commerce.paymentsEnabled(), false);
+    await assert.rejects(
+        commerce.createOrder({
+            userId: '507f1f77bcf86cd799439012',
+            cart: [],
+            body: { metodoPago: commerce.PAYMENT_METHODS.WOMPI_CARD },
+            key: '507f1f77-bcf8-6cd7-9943-903a1f1f1f1f',
+        }),
+        (error) => error.status === 503
+    );
+
+    process.env.WOMPI_CHECKOUT_ENABLED = 'true';
+    assert.equal(commerce.paymentsEnabled(), true);
+});
+
 test('calcula el envío y el total según el umbral configurado', () => {
     const previousShipping = process.env.SHIPPING_PRICE;
     const previousFreeShipping = process.env.FREE_SHIPPING_FROM;

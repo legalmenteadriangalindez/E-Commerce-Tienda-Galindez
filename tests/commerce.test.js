@@ -34,6 +34,17 @@ test(
         skip: process.env.COMMERCE_TEST_MONGO_URI ? false : 'Ejecuta npm run test:integration.',
     },
     async (t) => {
+        const previousPaymentsEnabled = process.env.PAYMENTS_ENABLED;
+        const previousWompiCheckoutEnabled = process.env.WOMPI_CHECKOUT_ENABLED;
+        process.env.PAYMENTS_ENABLED = 'true';
+        process.env.WOMPI_CHECKOUT_ENABLED = 'true';
+        t.after(() => {
+            if (previousPaymentsEnabled === undefined) delete process.env.PAYMENTS_ENABLED;
+            else process.env.PAYMENTS_ENABLED = previousPaymentsEnabled;
+            if (previousWompiCheckoutEnabled === undefined) delete process.env.WOMPI_CHECKOUT_ENABLED;
+            else process.env.WOMPI_CHECKOUT_ENABLED = previousWompiCheckoutEnabled;
+        });
+
         const app = await require('./helpers/reviewApp').startReviewApp(
             process.env.COMMERCE_TEST_MONGO_URI,
             (testApp) => {

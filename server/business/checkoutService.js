@@ -105,6 +105,9 @@ async function createOrder({ userId, cart, body, key, channel = 'WOMPI' }) {
     if (typeof key !== 'string' || !/^[\da-f-]{36}$/i.test(key))
         throw new CommerceError('Recarga el formulario antes de confirmar.');
     const paymentMethod = normalizePaymentMethod(body?.metodoPago, channel);
+    if (WOMPI_METHODS.has(paymentMethod) && !paymentsEnabled()) {
+        throw new CommerceError('Los pagos en línea todavía no están habilitados.', 503);
+    }
     const effectiveChannel = isCashOnDelivery(paymentMethod) && channel === 'WOMPI' ? 'WEB' : channel;
     const claveCheckout = `${effectiveChannel}:${userId}:${key}`;
     const existing = await Order.findOne({ claveCheckout });
@@ -172,7 +175,9 @@ async function createOrder({ userId, cart, body, key, channel = 'WOMPI' }) {
 }
 
 function paymentsEnabled() {
-    return process.env.PAYMENTS_ENABLED === 'true';
+    // Wompi requiere dos interruptores activos; el segundo mantiene la pasarela
+    // deshabilitada por defecto aunque exista una configuración anterior de pagos.
+    return process.env.PAYMENTS_ENABLED === 'true' && process.env.WOMPI_CHECKOUT_ENABLED === 'true';
 }
 
 function validateWompiConfiguration() {
