@@ -107,17 +107,39 @@ exports.register = async (req, res, next) => {
                 .send('Revisa el correo y usa una contraseña de al menos 12 caracteres y máximo 72 bytes.');
         }
         const target = '/verify-email?email=' + encodeURIComponent(email);
-        // El registro repetido no reenvía códigos ni cambia la contraseña.
         const registration = await accounts.register({ data, email, password: body.password });
-        if (registration.existing) return res.redirect(303, target);
         if (!registration.available) return res.status(503).send('El registro todavía no está disponible.');
+
+        if (registration.existing) {
+            // Solo la persona que conoce la contraseña puede recuperar una cuenta pendiente.
+            const existingUser = await accounts.authenticate(email, body.password);
+            if (!existingUser || existingUser.verified === true) {
+                return res.redirect(303, '/login');
+            }
+
+            const pendingRegistration = await accounts.resendVerification(email);
+            if (!pendingRegistration) {
+                return res.redirect(303, target + '&delivery=wait');
+            }
+
+            try {
+                await sendEmail(pendingRegistration.user.email, pendingRegistration.code);
+            } catch {
+                console.error('No se pudo reenviar el correo de verificación de una cuenta pendiente.');
+                return res.redirect(303, target + '&delivery=failed');
+            }
+
+            return res.redirect(303, target + '&delivery=sent');
+        }
+
         try {
             await sendEmail(registration.email, registration.code);
         } catch {
             console.error('No se pudo enviar el correo de verificación de la nueva cuenta.');
             return res.redirect(303, target + '&delivery=failed');
         }
-        res.redirect(303, target);
+
+        return res.redirect(303, target + '&delivery=sent');
     } catch (error) {
         if (error.code === 11000) return res.redirect(303, '/login');
         next(error);
