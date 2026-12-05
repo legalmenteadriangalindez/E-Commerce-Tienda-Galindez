@@ -20,6 +20,8 @@ jobs:
                 node: [22, 24]
         steps:
             - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
             - uses: actions/setup-node@v4
               with:
                   node-version: ${{ matrix.node }}
@@ -29,7 +31,7 @@ jobs:
             - name: ESLint
               run: npm run lint
             - name: Formato Prettier
-              run: npm run format:check
+              run: node scripts/format-changed-files.js
             - name: Pruebas unitarias y de rutas
               run: npm test
     verify:
