@@ -359,10 +359,7 @@ test(
             assert.equal(String(unchangedUser.rol), originalRole);
             assert.equal(unchangedUser.verified, false);
 
-            await User.updateOne(
-                { _id: originalUser._id },
-                { verificationSentAt: new Date(Date.now() - 61000) }
-            );
+            await User.updateOne({ _id: originalUser._id }, { verificationSentAt: new Date(Date.now() - 61000) });
 
             const recoveredRegistration = await fixture.request(anonymous, '/register', 'POST', body);
             assert.equal(recoveredRegistration.status, 303);
@@ -378,10 +375,7 @@ test(
             assert.equal(recoveredUser.password, originalPasswordHash);
             assert.equal(recoveredUser.nombre, body.nombre);
             assert.equal(String(recoveredUser.rol), originalRole);
-            assert.equal(
-                recoveredUser.verificationCodeHash,
-                accounts.codeHash(email, replacementMail.code)
-            );
+            assert.equal(recoveredUser.verificationCodeHash, accounts.codeHash(email, replacementMail.code));
 
             const oldCode = await fixture.request(anonymous, '/verify-email', 'POST', {
                 email,
