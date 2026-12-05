@@ -263,6 +263,24 @@ test(
             const notice = await fixture.request(publicActor, publicResponse.headers.get('location'));
             assert.equal(notice.status, 200);
             assert.match(await notice.text(), /no pudimos enviar el código/i);
+            const pendingAfterInitialFailure = await savedUser('correo-no-disponible@example.test');
+            assert.equal(pendingAfterInitialFailure.verified, false);
+
+            await User.updateOne(
+                { _id: pendingAfterInitialFailure._id },
+                { verificationSentAt: new Date(Date.now() - 61000) }
+            );
+            failDelivery = true;
+            const failedResend = await fixture.request(publicActor, '/resend-verification-code', 'POST', {
+                email: pendingAfterInitialFailure.email,
+            });
+            failDelivery = false;
+            assert.equal(failedResend.status, 303);
+            assert.match(failedResend.headers.get('location'), /delivery=failed$/);
+
+            const failedResendNotice = await fixture.request(publicActor, failedResend.headers.get('location'));
+            assert.equal(failedResendNotice.status, 200);
+            assert.match(await failedResendNotice.text(), /No pudimos enviar el código/i);
             assert.equal((await savedUser('correo-no-disponible@example.test')).verified, false);
         });
 
