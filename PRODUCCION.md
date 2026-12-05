@@ -32,6 +32,7 @@ Añade a tu `.env` existente las variables nuevas:
 
 ```dotenv
 PAYMENTS_ENABLED=false
+WOMPI_CHECKOUT_ENABLED=false
 SHIPPING_PRICE=5000
 FREE_SHIPPING_FROM=30000
 CSV_EXPORT_MAX_ROWS=100000
@@ -110,6 +111,7 @@ El archivo `render.yaml` permite crear un servicio Node. Para tu servicio ya exi
 | MFA_ENCRYPTION_KEY          | Secreto aleatorio independiente recomendado (mínimo 32 bytes) para las semillas MFA |
 | BREVO_API_KEY / EMAIL_USER | Clave válida y remitente verificado                             |
 | PAYMENTS_ENABLED           | `false` hasta completar las pruebas de pago                     |
+| WOMPI_CHECKOUT_ENABLED     | `false` mientras Wompi esté desactivado temporalmente           |
 | WOMPI_ENV                  | `sandbox` para pruebas, `production` para cobros reales         |
 
 Si despliegas con el `Dockerfile`, la imagen usa `npm ci --omit=dev`, ejecuta el
@@ -237,7 +239,7 @@ El despliegue aplica una migración versionada que completa los permisos del rol
 
 ## 4. Probar Wompi antes de cobrar
 
-1. Configura claves sandbox y `PAYMENTS_ENABLED=true` en un entorno de prueba.
+1. Para probar Wompi en un entorno aislado, configura las claves sandbox y establece `PAYMENTS_ENABLED=true` y `WOMPI_CHECKOUT_ENABLED=true`. En producción, conserva ambos interruptores en `false` mientras no autorices reanudar los pagos en línea.
 2. Configura en el panel de Wompi el webhook público:
    `https://TU-DOMINIO/carrito/get_wompi_webhook`.
 3. Haz compras con los medios de prueba oficiales. Comprueba aprobación, rechazo y pago pendiente.
@@ -250,7 +252,7 @@ El despliegue aplica una migración versionada que completa los permisos del rol
 
 Configura en Brevo un remitente verificado y prueba en este orden: creación de pedido, pago confirmado, cambio a preparación, envío y entrega. En local, si no configuras `BREVO_API_KEY` y `EMAIL_USER`, los correos se registran de forma segura en la terminal. En producción, un evento que no pueda enviarse queda en la bandeja de MongoDB y se reintenta con espera progresiva; revisa los logs `order_email_failed` si supera los intentos permitidos.
 
-No introduzcas tarjetas reales durante las pruebas sandbox. La aplicación usa el checkout alojado de Wompi y no guarda tarjetas. La opción de tarjeta o Nequi abre el checkout de Wompi; la disponibilidad de Nequi depende de que esté habilitado para el comercio. El medio confirmado se conserva con la respuesta del webhook.
+No introduzcas tarjetas reales durante las pruebas sandbox. La aplicación usa el checkout alojado de Wompi y no guarda tarjetas. Mientras `WOMPI_CHECKOUT_ENABLED=false`, no se crean nuevos pagos ni se generan enlaces de checkout; el webhook permanece activo para recibir y conciliar transacciones anteriores. La disponibilidad de Nequi depende de que esté habilitado para el comercio. El medio confirmado se conserva con la respuesta del webhook.
 
 ## 5. Atender incidencias y pedidos anteriores
 

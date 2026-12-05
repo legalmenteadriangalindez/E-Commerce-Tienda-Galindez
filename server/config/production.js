@@ -113,7 +113,7 @@ function validateEnvironment(env = process.env) {
     if (env.NODE_ENV === 'production' && env.MFA_ENCRYPTION_KEY && EXAMPLE_SECRET_PATTERN.test(env.MFA_ENCRYPTION_KEY)) {
         errors.push('Reemplaza MFA_ENCRYPTION_KEY por un secreto aleatorio.');
     }
-    if (env.PAYMENTS_ENABLED === 'true') {
+    if (env.PAYMENTS_ENABLED === 'true' && env.WOMPI_CHECKOUT_ENABLED === 'true') {
         errors.push(...validatePaymentSettings(env));
     }
     errors.push(...validateShippingSettings(env));

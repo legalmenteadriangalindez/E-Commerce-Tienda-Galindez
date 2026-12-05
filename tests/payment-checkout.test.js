@@ -8,6 +8,7 @@ const paymentController = require('../server/controller/paymentController');
 
 const ENVIRONMENT_KEYS = [
     'PAYMENTS_ENABLED',
+    'WOMPI_CHECKOUT_ENABLED',
     'WOMPI_PUBLIC_KEY',
     'WOMPI_PRIVATE_KEY',
     'WOMPI_INTEGRITY_KEY',
@@ -23,6 +24,7 @@ function configurePaymentEnvironment(t, overrides = {}) {
         process.env,
         {
             PAYMENTS_ENABLED: 'true',
+            WOMPI_CHECKOUT_ENABLED: 'true',
             WOMPI_PUBLIC_KEY: 'pub_test',
             WOMPI_PRIVATE_KEY: 'prv_test',
             WOMPI_INTEGRITY_KEY: 'integrity_test_key',
