@@ -239,6 +239,10 @@ test(
             const anonymous = await fixture.actor('anonymous');
             const resend = await fixture.request(anonymous, '/resend-verification-code', 'POST', { email: user.email });
             assert.equal(resend.status, 303);
+            assert.match(resend.headers.get('location'), /delivery=sent$/);
+            const resendNotice = await fixture.request(anonymous, resend.headers.get('location'));
+            assert.equal(resendNotice.status, 200);
+            assert.match(await resendNotice.text(), /Solicitamos el envío de un nuevo código/);
             const verified = await fixture.request(anonymous, '/verify-email', 'POST', {
                 email: user.email,
                 code: mailFor(user.email).code,
@@ -285,8 +289,95 @@ test(
                 password: 'Otra contraseña distinta',
             });
             assert.equal(repeated.status, 303);
+            assert.equal(repeated.headers.get('location'), '/login');
             assert.equal(sent.length, before);
             assert.ok(await bcrypt.compare(initialPassword, (await savedUser('publico-vacio@example.test')).password));
+        });
+
+        await t.test('un registro repetido recupera una cuenta pendiente sin cambiar sus datos', async () => {
+            const anonymous = await fixture.actor('anonymous');
+            const body = data('pendiente-recuperable');
+            const email = body.email;
+
+            const firstRegistration = await fixture.request(anonymous, '/register', 'POST', body);
+            assert.equal(firstRegistration.status, 303);
+            const originalMail = mailFor(email);
+            assert.ok(originalMail);
+
+            const originalUser = await savedUser(email);
+            const originalPasswordHash = originalUser.password;
+            const originalRole = String(originalUser.rol);
+
+            const immediateRetry = await fixture.request(anonymous, '/register', 'POST', body);
+            assert.equal(immediateRetry.status, 303);
+            assert.match(immediateRetry.headers.get('location'), /delivery=wait$/);
+            assert.equal(sent.filter((mail) => mail.email === email).length, 1);
+
+            const waitPage = await fixture.request(anonymous, immediateRetry.headers.get('location'));
+            assert.equal(waitPage.status, 200);
+            assert.match(await waitPage.text(), /No se generó otro código/);
+
+            const loginAfterAbandoningPage = await fixture.request(anonymous, '/login', 'POST', {
+                email,
+                password: initialPassword,
+            });
+            assert.equal(loginAfterAbandoningPage.status, 302);
+            assert.equal(
+                loginAfterAbandoningPage.headers.get('location'),
+                '/verify-email?email=' + encodeURIComponent(email)
+            );
+
+            const wrongPasswordRetry = await fixture.request(anonymous, '/register', 'POST', {
+                ...body,
+                password: 'Otra contraseña válida y distinta 2026!',
+            });
+            assert.equal(wrongPasswordRetry.status, 303);
+            assert.equal(wrongPasswordRetry.headers.get('location'), '/login');
+            assert.equal(sent.filter((mail) => mail.email === email).length, 1);
+
+            const unchangedUser = await savedUser(email);
+            assert.equal(unchangedUser.password, originalPasswordHash);
+            assert.equal(unchangedUser.nombre, body.nombre);
+            assert.equal(String(unchangedUser.rol), originalRole);
+            assert.equal(unchangedUser.verified, false);
+
+            await User.updateOne(
+                { _id: originalUser._id },
+                { verificationSentAt: new Date(Date.now() - 61000) }
+            );
+
+            const recoveredRegistration = await fixture.request(anonymous, '/register', 'POST', body);
+            assert.equal(recoveredRegistration.status, 303);
+            assert.match(recoveredRegistration.headers.get('location'), /delivery=sent$/);
+            assert.equal(sent.filter((mail) => mail.email === email).length, 2);
+
+            const replacementMail = mailFor(email);
+            assert.ok(replacementMail);
+            assert.notEqual(replacementMail.code, originalMail.code);
+
+            const recoveredUser = await savedUser(email);
+            assert.equal(recoveredUser.verified, false);
+            assert.equal(recoveredUser.password, originalPasswordHash);
+            assert.equal(recoveredUser.nombre, body.nombre);
+            assert.equal(String(recoveredUser.rol), originalRole);
+            assert.equal(
+                recoveredUser.verificationCodeHash,
+                accounts.codeHash(email, replacementMail.code)
+            );
+
+            const oldCode = await fixture.request(anonymous, '/verify-email', 'POST', {
+                email,
+                code: originalMail.code,
+            });
+            assert.equal(oldCode.status, 400);
+
+            const newCode = await fixture.request(anonymous, '/verify-email', 'POST', {
+                email,
+                code: replacementMail.code,
+            });
+            assert.equal(newCode.status, 303);
+            assert.equal((await savedUser(email)).verified, true);
+            assert.equal(await User.countDocuments({ email }), 1);
         });
 
         await t.test(
