@@ -27,10 +27,14 @@
             Verifica tu correo
         </h1>
 
-        <% if (deliveryFailed) { %>
-            <p class="description" role="alert">Tu cuenta se creó, pero no pudimos enviar el código. Espera un minuto y usa «Reenviar código». No necesitas registrarte otra vez.</p>
+        <% if (deliveryStatus === 'sent') { %>
+            <p class="description" role="status">Solicitamos el envío de un nuevo código. Revisa tu bandeja de entrada y la carpeta de spam. El código anterior deja de ser válido cuando se genera uno nuevo.</p>
+        <% } else if (deliveryStatus === 'failed') { %>
+            <p class="description" role="alert">No pudimos enviar el código. Tu cuenta permanece pendiente y no necesitas registrarte otra vez. Espera al menos un minuto y vuelve a intentarlo.</p>
+        <% } else if (deliveryStatus === 'wait') { %>
+            <p class="description" role="status">No se generó otro código en este momento. Puede que exista una solicitud reciente o que tu cuenta ya esté verificada. Revisa tu correo o intenta iniciar sesión. Si el código venció y la cuenta sigue pendiente, espera un minuto y vuelve a solicitarlo.</p>
         <% } else { %>
-            <p class="description">Ingresa el código enviado a tu correo electrónico para continuar. Si aún no lo recibes, puedes solicitar otro abajo.</p>
+            <p class="description">Ingresa el código enviado a tu correo electrónico para continuar. Puedes cerrar esta página y regresar después iniciando sesión con tu correo y contraseña. Si el código venció o no lo recibiste, solicita otro abajo.</p>
         <% } %>
 
         <form action="/verify-email" method="POST">
@@ -102,6 +106,11 @@
             Por seguridad, no compartas tu código de verificación
             con otras personas.
         </div>
+
+        <p class="resend-text">
+            ¿Ya verificaste tu correo?
+            <a href="/login">Iniciar sesión</a>
+        </p>
 
     </div>
 
