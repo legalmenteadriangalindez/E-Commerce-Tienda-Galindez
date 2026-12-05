@@ -59,7 +59,11 @@ function isPrettierTarget(file) {
 
 function hasNormalizedEjs(file) {
     const source = fs.readFileSync(path.join(root, file), 'utf8');
-    const normalized = source.replace(/\r\n?/g, '\n').replace(/[\t ]+$/gm, '').trimEnd() + '\n';
+    const normalized =
+        source
+            .replace(/\r\n?/g, '\n')
+            .replace(/[\t ]+$/gm, '')
+            .trimEnd() + '\n';
     if (source === normalized) return true;
 
     console.error('Revisar espacios/saltos de línea: ' + file);
