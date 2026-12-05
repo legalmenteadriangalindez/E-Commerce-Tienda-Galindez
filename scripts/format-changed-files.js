@@ -51,15 +51,15 @@ function isPrettierTarget(file) {
         return extension === '.yml' || extension === '.yaml';
     }
 
-    if (/^(api|server|scripts|tests)\\/.+\\.js$/.test(normalized)) return true;
-    if (/^public\\/.+\\.(js|css)$/.test(normalized)) return true;
+    if (/^(api|server|scripts|tests)\/.+\.js$/.test(normalized)) return true;
+    if (/^public\/.+\.(js|css)$/.test(normalized)) return true;
 
     return !normalized.includes('/') && ['.js', '.json', '.md', '.yaml'].includes(extension);
 }
 
 function hasNormalizedEjs(file) {
     const source = fs.readFileSync(path.join(root, file), 'utf8');
-    const normalized = source.replace(/\\r\\n?/g, '\\n').replace(/[\\t ]+$/gm, '').trimEnd() + '\\n';
+    const normalized = source.replace(/\r\n?/g, '\n').replace(/[\t ]+$/gm, '').trimEnd() + '\n';
     if (source === normalized) return true;
 
     console.error('Revisar espacios/saltos de línea: ' + file);
