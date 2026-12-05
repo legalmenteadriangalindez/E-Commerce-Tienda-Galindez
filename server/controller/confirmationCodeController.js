@@ -13,13 +13,21 @@ exports.verificationCode = wrap(async (req, res) => {
 exports.resendVerificationCode = wrap(async (req, res) => {
     const email = accounts.normalizeEmail(req.body.email);
     if (!email) return res.status(400).send('Correo inválido.');
+
+    const target = '/verify-email?email=' + encodeURIComponent(email);
     const result = await accounts.resendVerification(email);
-    if (result) {
-        try {
-            await sendEmail(result.user.email, result.code);
-        } catch {
-            console.error('No se pudo reenviar el correo de verificación.');
-        }
+
+    if (!result) {
+        // La respuesta no revela si la cuenta no existe, ya está verificada
+        // o todavía está dentro del período de espera.
+        return res.redirect(303, target + '&delivery=wait');
     }
-    res.redirect(303, '/verify-email?email=' + encodeURIComponent(email));
+
+    try {
+        await sendEmail(result.user.email, result.code);
+        return res.redirect(303, target + '&delivery=sent');
+    } catch {
+        console.error('No se pudo reenviar el correo de verificación.');
+        return res.redirect(303, target + '&delivery=failed');
+    }
 });
