@@ -86,7 +86,7 @@ function verificarAcceso(rolRequerido = null, api = false, permisoRequerido = nu
             // propio para que una sesión previa pueda enrolarse sin abrir el panel.
             if (
                 permisoRequerido &&
-                permissions.includes(PERMISSIONS.ADMIN_ACCESS) &&
+                permisos.includes(PERMISSIONS.ADMIN_ACCESS) &&
                 req.session.user.adminMfaVerified !== true
             ) {
                 if (api) {
