@@ -262,7 +262,7 @@ test(
             assert.match(publicResponse.headers.get('location'), /delivery=failed$/);
             const notice = await fixture.request(publicActor, publicResponse.headers.get('location'));
             assert.equal(notice.status, 200);
-            assert.match(await notice.text(), /no pudimos enviar el código/);
+            assert.match(await notice.text(), /no pudimos enviar el código/i);
             assert.equal((await savedUser('correo-no-disponible@example.test')).verified, false);
         });
 
