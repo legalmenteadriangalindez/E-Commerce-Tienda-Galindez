@@ -7,22 +7,17 @@ const connectDB = require('../server/database/connection');
 const { runMigrations } = require('../server/database/migrationRunner');
 const Userdb = require('../server/model/user');
 const Roldb = require('../server/model/rol');
-const { ADMIN_PERMISSIONS, SYSTEM_ROLES } = require('../server/config/permissions');
+const { SYSTEM_ROLES } = require('../server/config/permissions');
+const ensureSystemRoles = require('../server/database/ensureSystemRoles');
 
 async function crearRolesLocales() {
     const roles = [
         { nombre: SYSTEM_ROLES.CLIENT, descripcion: 'Cliente de la tienda' },
-        { nombre: SYSTEM_ROLES.ADMIN, descripcion: 'Administrador de la tienda', permisos: ADMIN_PERMISSIONS },
+        { nombre: SYSTEM_ROLES.ADMIN, descripcion: 'Administrador de la tienda' },
         { nombre: SYSTEM_ROLES.DEALER, descripcion: 'Distribuidor local' },
     ];
 
-    for (const datos of roles) {
-        await Roldb.updateOne({ nombre: datos.nombre }, { $setOnInsert: datos }, { upsert: true });
-
-        if (datos.nombre === SYSTEM_ROLES.ADMIN) {
-            await Roldb.updateOne({ nombre: datos.nombre }, { $set: { permisos: ADMIN_PERMISSIONS } });
-        }
-    }
+    await ensureSystemRoles(Roldb, roles);
 }
 
 async function crearAdministradorLocal() {

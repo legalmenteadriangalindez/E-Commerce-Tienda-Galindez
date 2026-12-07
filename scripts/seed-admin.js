@@ -5,7 +5,8 @@ const bcrypt = require('bcrypt');
 const Role = require('../server/model/rol');
 const User = require('../server/model/user');
 const accounts = require('../server/business/accountService');
-const { ADMIN_PERMISSIONS, SYSTEM_ROLES } = require('../server/config/permissions');
+const { SYSTEM_ROLES } = require('../server/config/permissions');
+const ensureSystemRoles = require('../server/database/ensureSystemRoles');
 const { runMigrations } = require('../server/database/migrationRunner');
 async function main() {
     const email = accounts.normalizeEmail(process.env.INITIAL_ADMIN_EMAIL);
@@ -17,22 +18,11 @@ async function main() {
     await require('../server/database/connection')();
     try {
         await runMigrations({ db: mongoose.connection.db });
-        for (const nombre of [SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.CLIENT, SYSTEM_ROLES.DEALER]) {
-            await Role.updateOne(
-                { nombre },
-                {
-                    $setOnInsert: {
-                        nombre,
-                        permisos: nombre === SYSTEM_ROLES.ADMIN ? ADMIN_PERMISSIONS : [],
-                    },
-                },
-                { upsert: true }
-            );
-            if (nombre === SYSTEM_ROLES.ADMIN) {
-                // Normaliza cuentas antiguas a la matriz completa de Admin.
-                await Role.updateOne({ nombre }, { $set: { permisos: ADMIN_PERMISSIONS } });
-            }
-        }
+        await ensureSystemRoles(Role, [
+            { nombre: SYSTEM_ROLES.ADMIN },
+            { nombre: SYSTEM_ROLES.CLIENT },
+            { nombre: SYSTEM_ROLES.DEALER },
+        ]);
         const existing = await User.findOne(accounts.emailFilter(email)).populate('rol', 'nombre');
         if (existing) {
             if (existing.rol?.nombre !== SYSTEM_ROLES.ADMIN)
