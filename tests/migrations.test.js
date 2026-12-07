@@ -8,7 +8,7 @@ const test = require('node:test');
 
 const { loadMigrations, runMigrations } = require('../server/database/migrationRunner');
 const { shouldAutoIndex } = require('../server/database/connection');
-const { ADMIN_PERMISSIONS } = require('../server/config/permissions');
+const { ADMIN_PERMISSIONS, SYSTEM_ROLES } = require('../server/config/permissions');
 
 const models = [
     require('../server/model/order'),
@@ -114,6 +114,55 @@ test('las migraciones están ordenadas, versionadas y tienen checksum', () => {
         assert.match(migration.checksum, /^[a-f0-9]{64}$/);
         assert.equal(typeof migration.up, 'function');
     }
+});
+
+test('la migración limpia permisos de Cliente y dealer sin modificar otros roles', async () => {
+    const migration = require('../migrations/202612070001-clear-reserved-role-permissions');
+    const roles = [
+        { _id: 'client', nombre: SYSTEM_ROLES.CLIENT, descripcion: 'Cliente', permisos: [...ADMIN_PERMISSIONS], activo: true },
+        { _id: 'dealer', nombre: SYSTEM_ROLES.DEALER, descripcion: 'Repartidor', permisos: [...ADMIN_PERMISSIONS], activo: true },
+        { _id: 'admin', nombre: SYSTEM_ROLES.ADMIN, descripcion: 'Administrador', permisos: ['admin:access'], activo: true },
+        { _id: 'custom', nombre: 'Auditor', descripcion: 'Rol personalizado', permisos: ['inventory:read'], activo: true },
+    ];
+    let capturedFilter;
+    let capturedUpdate;
+    let logMessage;
+
+    await migration.up({
+        db: {
+            collection(name) {
+                assert.equal(name, 'roldbs');
+                return {
+                    async updateMany(filter, update) {
+                        capturedFilter = filter;
+                        capturedUpdate = update;
+                        const matches = roles.filter((role) => filter.nombre.$in.includes(role.nombre));
+                        let modifiedCount = 0;
+
+                        for (const role of matches) {
+                            if (role.permisos.length > 0) modifiedCount += 1;
+                            role.permisos = [...update.$set.permisos];
+                        }
+
+                        return { matchedCount: matches.length, modifiedCount };
+                    },
+                };
+            },
+        },
+        logger: { log(message) { logMessage = message; } },
+    });
+
+    assert.deepEqual(capturedFilter, {
+        nombre: { $in: [SYSTEM_ROLES.CLIENT, SYSTEM_ROLES.DEALER] },
+    });
+    assert.deepEqual(capturedUpdate, { $set: { permisos: [] } });
+    assert.deepEqual(roles, [
+        { _id: 'client', nombre: SYSTEM_ROLES.CLIENT, descripcion: 'Cliente', permisos: [], activo: true },
+        { _id: 'dealer', nombre: SYSTEM_ROLES.DEALER, descripcion: 'Repartidor', permisos: [], activo: true },
+        { _id: 'admin', nombre: SYSTEM_ROLES.ADMIN, descripcion: 'Administrador', permisos: ['admin:access'], activo: true },
+        { _id: 'custom', nombre: 'Auditor', descripcion: 'Rol personalizado', permisos: ['inventory:read'], activo: true },
+    ]);
+    assert.match(logMessage, /2 documento\(s\) actualizado\(s\) de 2 coincidente\(s\)/);
 });
 
 test('la migración concede la matriz completa al rol Admin', async () => {
