@@ -23,6 +23,15 @@ async function ensureSystemRoles(RoleModel, definitions) {
         }
 
         providedNames.add(nombre);
+    }
+
+    const missingNames = SYSTEM_ROLE_NAMES.filter((nombre) => !providedNames.has(nombre));
+    if (missingNames.length) {
+        throw new Error(`El seed debe incluir todos los roles reservados: ${missingNames.join(', ')}.`);
+    }
+
+    for (const definition of definitions) {
+        const { nombre } = definition;
 
         // Los permisos son una matriz controlada por la aplicación, no por los
         // valores de inserción ni por los permisos residuales del documento.
@@ -38,11 +47,6 @@ async function ensureSystemRoles(RoleModel, definitions) {
             },
             { upsert: true }
         );
-    }
-
-    const missingNames = SYSTEM_ROLE_NAMES.filter((nombre) => !providedNames.has(nombre));
-    if (missingNames.length) {
-        throw new Error(`El seed debe incluir todos los roles reservados: ${missingNames.join(', ')}.`);
     }
 }
 
