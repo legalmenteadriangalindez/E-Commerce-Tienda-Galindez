@@ -8,9 +8,8 @@
    ========================================================= */
 
 .container-brands {
-    display: grid;
-
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
 
     gap: 18px;
 
@@ -31,6 +30,7 @@
    ========================================================= */
 
 .brand-card {
+    flex: 1 1 220px;
     width: 100%;
     max-width: 280px;
 
@@ -170,6 +170,8 @@
 
 @media (max-width: 768px) {
     .container-brands {
+        display: grid;
+
         grid-template-columns: repeat(2, minmax(0, 1fr));
 
         gap: 15px;
