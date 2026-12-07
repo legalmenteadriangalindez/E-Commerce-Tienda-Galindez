@@ -11,7 +11,7 @@ async function up({ db, logger }) {
     );
 
     logger?.log?.(
-        `Permisos de Cliente y dealer limpiados: ${result.modifiedCount || 0} documento(s) actualizado(s) de ${result.matchedCount || 0} coincidente(s).`
+        `Roles Cliente/dealer actualizados: ${result.modifiedCount || 0}/${result.matchedCount || 0}.`
     );
 }
 
