@@ -58,6 +58,7 @@ module.exports = {
     retire,
     reactivate,
     list: (query) => queryPage(Brand, query),
+    publicPage: (query) => queryPage(Brand, query, { filter: { activo: { $ne: false } } }),
     publicList: () =>
         Brand.find({ activo: { $ne: false } })
             .sort({ nombre: 1, _id: 1 })

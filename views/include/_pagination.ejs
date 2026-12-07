@@ -1,8 +1,9 @@
+<% const paginationLabel = typeof itemLabel === 'string' ? itemLabel : 'productos'; %>
 <% if (typeof pagination !== 'undefined' && pagination && pagination.totalItems > 0) { %>
     <div class="catalog-pagination">
         <p class="catalog-pagination__summary" aria-live="polite">
             Mostrando <strong><%= pagination.from %>–<%= pagination.to %></strong>
-            de <strong><%= pagination.totalItems %></strong> productos
+            de <strong><%= pagination.totalItems %></strong> <%= paginationLabel %>
         </p>
 
         <% if (pagination.totalPages > 1) { %>

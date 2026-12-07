@@ -3,7 +3,13 @@ const pagination = require('../../services/catalogPagination');
 const brands = require('../../business/brandService');
 const catalog = require('../../business/catalogService');
 const catalogPagination = pagination;
-exports.brands = wrap(async (req, res) => res.render('client/brands/brands', { brands: await brands.publicList() }));
+exports.brands = wrap(async (req, res) => {
+    const result = await brands.publicPage({ page: req.query.page, limit: 10 });
+    return res.render('client/brands/brands', {
+        brands: result.items,
+        pagination: pagination.buildPagination(req, result.pagination),
+    });
+});
 exports.create_brand_form = (req, res) => res.render('admin/brands/create_marca');
 exports.create_brand = wrap(async (req, res) => {
     await brands.create(req.body, req.file);
