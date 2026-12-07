@@ -46,7 +46,7 @@ const resources = {
         pageJs: js('Add_to_cart_client_nav.js'),
     },
     'client/brands/brands': {
-        pageCss: css('brand-cards.css', 'components/buttons.css'),
+        pageCss: css('brand-cards.css', 'pagination.css', 'components/buttons.css'),
     },
     'client/clothes/clothes': {
         pageCss: css(

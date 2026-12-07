@@ -10,7 +10,7 @@
 .container-brands {
     display: grid;
 
-    grid-template-columns: repeat(5, 220px);
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 
     gap: 18px;
 
@@ -20,7 +20,8 @@
 
     box-sizing: border-box;
 
-    justify-content: start;
+    justify-content: center;
+    justify-items: center;
 
     align-items: stretch;
 }
@@ -30,7 +31,8 @@
    ========================================================= */
 
 .brand-card {
-    width: 220px;
+    width: 100%;
+    max-width: 280px;
 
     margin: 0;
 
@@ -161,26 +163,6 @@
 /* =========================================================
    RESPONSIVE
    ========================================================= */
-
-/* -----------------------------------------
-   PANTALLAS MEDIANAS
-   ----------------------------------------- */
-
-@media (max-width: 1200px) {
-    .container-brands {
-        grid-template-columns: repeat(4, 220px);
-    }
-}
-
-/* -----------------------------------------
-   TABLETS
-   ----------------------------------------- */
-
-@media (max-width: 992px) {
-    .container-brands {
-        grid-template-columns: repeat(3, 220px);
-    }
-}
 
 /* -----------------------------------------
    TABLETS PEQUEÑAS
