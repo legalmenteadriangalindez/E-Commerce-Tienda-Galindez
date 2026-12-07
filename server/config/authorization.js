@@ -1,5 +1,11 @@
 const { ADMIN_PERMISSIONS, PERMISSIONS, SYSTEM_ROLES, expandPermissions } = require('./permissions');
 function permissionsForRole(role) {
+    // Los roles reservados Cliente y dealer nunca reciben permisos administrativos,
+    // incluso si el documento de MongoDB contiene permisos residuales o manipulados.
+    if (role?.nombre === SYSTEM_ROLES.CLIENT || role?.nombre === SYSTEM_ROLES.DEALER) {
+        return [];
+    }
+
     const explicit = expandPermissions(role?.permisos);
 
     // Admin es el único rol administrativo y siempre usa la matriz completa.

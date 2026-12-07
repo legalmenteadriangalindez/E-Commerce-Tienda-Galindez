@@ -5,6 +5,7 @@ const {
     PERMISSIONS: P,
     ALL_PERMISSIONS,
     ADMIN_PERMISSIONS,
+    SYSTEM_ROLES,
     normalizePermissions,
     expandPermissions,
 } = require('../server/config/permissions');
@@ -20,6 +21,23 @@ test('Admin recibe todos los permisos administrativos aunque su matriz guardada 
     assert.equal(auth.hasPermission({ rol: { nombre: 'Admin', permisos: [] } }, P.USERS_MANAGE), true);
     assert.equal(auth.hasPermission({ rol: { nombre: 'Admin', permisos: [] } }, P.ROLES_MANAGE), true);
     assert.deepEqual(ADMIN_PERMISSIONS, ALL_PERMISSIONS);
+});
+
+test('Cliente y dealer nunca reciben permisos aunque MongoDB guarde permisos administrativos', () => {
+    for (const nombre of [SYSTEM_ROLES.CLIENT, SYSTEM_ROLES.DEALER]) {
+        const role = { nombre, permisos: [...ALL_PERMISSIONS] };
+        const user = { rol: role };
+
+        assert.deepEqual(auth.permissionsForRole(role), [], `El rol ${nombre} debe quedar sin permisos efectivos`);
+
+        for (const permission of ALL_PERMISSIONS) {
+            assert.equal(
+                auth.hasPermission(user, permission),
+                false,
+                `El rol ${nombre} no debe recibir el permiso ${permission}`
+            );
+        }
+    }
 });
 
 test('un rol personalizado solo puede usar los módulos seleccionados', () => {
