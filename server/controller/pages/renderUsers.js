@@ -54,7 +54,7 @@ exports.add_user = wrap(async (req, res) => {
     }
 });
 exports.read_users = wrap(async (req, res) => {
-    const result = await users.find({ page: req.query.page, limit: 10 }, req.usuarioActual);
+    const result = await users.listForAdmin({ page: req.query.page, limit: 10 });
     const verificationNotice = ['sent', 'failed'].includes(req.query.verification) ? req.query.verification : null;
     res.render('admin/users/read_users', {
         users: result.items,
