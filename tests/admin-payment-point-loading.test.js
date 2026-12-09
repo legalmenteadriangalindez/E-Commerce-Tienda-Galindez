@@ -6,10 +6,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const controllerSource = fs.readFileSync(
-    path.join(__dirname, '..', 'public', 'js', 'AdminPaymentPoint.js'),
-    'utf8'
-);
+const controllerSource = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'AdminPaymentPoint.js'), 'utf8');
 
 function runInitialCartLoad(getCart) {
     const events = [];
@@ -54,11 +51,7 @@ test(
 
         await completed;
 
-        assert.deepEqual(events, [
-            'feedback:loading:Cargando venta…',
-            'renderCart',
-            'clearFeedback',
-        ]);
+        assert.deepEqual(events, ['feedback:loading:Cargando venta…', 'renderCart', 'clearFeedback']);
     }
 );
 
@@ -72,9 +65,6 @@ test(
 
         await completed;
 
-        assert.deepEqual(events, [
-            'feedback:loading:Cargando venta…',
-            'cartError:No se pudo cargar el carrito.',
-        ]);
+        assert.deepEqual(events, ['feedback:loading:Cargando venta…', 'cartError:No se pudo cargar el carrito.']);
     }
 );
