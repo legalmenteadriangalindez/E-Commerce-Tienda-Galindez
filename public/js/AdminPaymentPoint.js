@@ -46,7 +46,7 @@
                 view.showFeedback(error.message, 'error');
             }
         });
-        if (announceLoading) view.clearFeedback();
+        if (announceLoading) view.clearFeedbackIfCurrent('Cargando venta…', 'loading');
     }
 
     async function agregarProducto() {
