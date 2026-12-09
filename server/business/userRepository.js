@@ -19,11 +19,11 @@ function findByIdForAdmin(id) {
     return Userdb.findById(id).select(rules.CAMPOS_USUARIO_ADMIN).populate('rol', 'nombre');
 }
 
-async function listActive(filter, query = {}) {
+async function listAll(query = {}) {
     const { page, limit } = adminPagination.requested(query, 10);
-    const totalItems = await Userdb.countDocuments(filter);
+    const totalItems = await Userdb.countDocuments({});
     const pagination = adminPagination.metadata(page, limit, totalItems);
-    const users = await Userdb.find(filter)
+    const users = await Userdb.find({})
         .select(rules.CAMPOS_USUARIO_ADMIN)
         .populate('rol', 'nombre')
         .sort({ fechaRegistro: -1, _id: -1 })
@@ -56,7 +56,7 @@ module.exports = {
     findRoleById,
     findById,
     findByIdForAdmin,
-    listActive,
+    listAll,
     create,
     updateById,
     deactivate,
