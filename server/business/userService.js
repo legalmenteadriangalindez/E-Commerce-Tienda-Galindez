@@ -98,6 +98,11 @@ async function find(query = {}, actor, id) {
         return user;
     }
 
+    const filter = { estado: 'Activo' };
+    return repository.listActive(filter, query);
+}
+
+async function listForAdmin(query = {}) {
     return repository.listAll(query);
 }
 
@@ -194,4 +199,4 @@ async function search(query = {}, actor) {
     return repository.search(filter);
 }
 
-module.exports = { create, find, update, remove, search, roleChangeError: rules.roleChangeError };
+module.exports = { create, find, listForAdmin, update, remove, search, roleChangeError: rules.roleChangeError };
