@@ -46,6 +46,7 @@
                 view.showFeedback(error.message, 'error');
             }
         });
+        if (announceLoading) view.clearFeedback();
     }
 
     async function agregarProducto() {
