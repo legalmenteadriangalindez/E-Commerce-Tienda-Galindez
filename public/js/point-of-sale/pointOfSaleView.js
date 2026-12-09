@@ -57,6 +57,13 @@
         showFeedback('Busca un producto por nombre y agrega la cantidad necesaria a la venta.');
     }
 
+    function clearFeedbackIfCurrent(message, type) {
+        const feedback = input('billingFeedback');
+        const currentMessage = input('billingFeedbackMessage').textContent;
+        if (feedback.dataset.state !== type || currentMessage !== message) return;
+        clearFeedback();
+    }
+
     function renderSearchResults(products, onSelect) {
         const results = input('resultadosBusqueda');
         results.replaceChildren();
@@ -218,6 +225,7 @@
         selectProduct,
         clearProductForm,
         clearFeedback,
+        clearFeedbackIfCurrent,
         showFeedback,
         renderCart,
         showCartError,
