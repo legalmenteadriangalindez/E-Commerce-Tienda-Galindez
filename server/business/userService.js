@@ -98,8 +98,7 @@ async function find(query = {}, actor, id) {
         return user;
     }
 
-    const filter = { estado: 'Activo' };
-    return repository.listActive(filter, query);
+    return repository.listAll(query);
 }
 
 async function update(id, input, actor) {
