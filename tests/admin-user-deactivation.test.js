@@ -13,8 +13,14 @@ test('la lista administrativa incluye usuarios activos e inactivos', () => {
     const service = read('server/business/userService.js');
     const repository = read('server/business/userRepository.js');
 
-    assert.match(service, /const filter = \{ estado: ['"]Activo['"] \};\s*return repository\.listActive\(filter, query\)/);
-    assert.match(service, /async function listForAdmin\(query = \{\}\)\s*\{\s*return repository\.listAll\(query\)/);
+    assert.match(
+        service,
+        /const filter = \{ estado: ['"]Activo['"] \};\s*return repository\.listActive\(filter, query\)/
+    );
+    assert.match(
+        service,
+        /async function listForAdmin\(query = \{\}\)\s*\{\s*return repository\.listAll\(query\)/
+    );
     assert.match(repository, /async function listActive\(filter, query = \{\}\)/);
     assert.match(repository, /async function listAll\(query = \{\}\)/);
     assert.match(repository, /Userdb\.countDocuments\(\{\}\)/);
@@ -34,7 +40,10 @@ test('desactivar conserva el documento y solo cambia su estado', () => {
     );
     assert.match(service, /await repository\.deactivate\(id\)/);
     assert.match(pageController, /await users\.remove\(req\.params\.id, req\.usuarioActual\)/);
-    assert.match(pageController, /await users\.listForAdmin\(\{ page: req\.query\.page, limit: 10 \}\)/);
+    assert.match(
+        pageController,
+        /await users\.listForAdmin\(\{ page: req\.query\.page, limit: 10 \}\)/
+    );
     assert.doesNotMatch(repository, /findByIdAndDelete|findOneAndDelete|deleteOne|deleteMany/);
 });
 
