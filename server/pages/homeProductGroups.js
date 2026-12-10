@@ -7,10 +7,11 @@ function groupProductsByCategory(products = []) {
 
     for (const product of products) {
         const rawCategoryName = product?.categoria?.nombre;
-        const categoryName =
-            typeof rawCategoryName === 'string' && rawCategoryName.trim()
-                ? rawCategoryName.trim()
-                : 'Sin categoría';
+        let categoryName = 'Sin categoría';
+
+        if (typeof rawCategoryName === 'string' && rawCategoryName.trim()) {
+            categoryName = rawCategoryName.trim();
+        }
 
         if (!groups.has(categoryName)) groups.set(categoryName, []);
         groups.get(categoryName).push(product);
