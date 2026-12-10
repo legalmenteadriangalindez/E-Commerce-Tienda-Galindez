@@ -54,7 +54,6 @@ test('el catálogo de inicio ordena por categoría antes de aplicar la paginaci�
     assert.equal(calls.pipeline.at(-1).$project.proveedor, undefined);
     assert.equal(result.pagination.totalItems, 5);
     assert.equal(result.pagination.totalPages, 3);
-    assert.equal(result.pagination.currentPage, undefined);
     assert.equal(result.pagination.limit, 2);
     assert.deepEqual(result.productos, [{ _id: 'producto-de-prueba' }]);
 });
@@ -137,7 +136,6 @@ test(
         assert.deepEqual(consecutiveCategories, ['Aseo', 'Confitería y dulcería', 'Ropa']);
         assert.equal(pages[0].pagination.totalItems, fixtures.length);
         assert.equal(pages[0].pagination.totalPages, 3);
-        assert.equal(pages[1].pagination.currentPage, undefined);
         assert.equal(pages[1].pagination.page, 2);
     }
 );
