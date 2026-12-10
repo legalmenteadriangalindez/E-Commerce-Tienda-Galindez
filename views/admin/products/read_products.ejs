@@ -23,6 +23,35 @@
     role: 'alert',
     message: catalogError
   }) %>
+  <form action="/read-producto" method="GET" class="row g-2 align-items-end mb-3" role="search" aria-label="Buscar productos por nombre">
+    <div class="col-12 col-md-6 col-lg-5">
+      <label for="product-name-search" class="form-label">Buscar producto por nombre</label>
+      <input
+        id="product-name-search"
+        name="search"
+        type="search"
+        class="form-control"
+        value="<%= search || '' %>"
+        minlength="2"
+        maxlength="100"
+        placeholder="Escribe cualquier parte del nombre"
+        autocomplete="off"
+      >
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="admin-button admin-button--primary">Buscar</button>
+    </div>
+    <% if (search) { %>
+      <div class="col-auto">
+        <a href="/read-producto" class="admin-button admin-button--secondary">Limpiar búsqueda</a>
+      </div>
+    <% } %>
+  </form>
+  <% if (searchMessage) { %>
+    <p class="text-muted" role="status"><%= searchMessage %></p>
+  <% } else if (search && productos.length) { %>
+    <p class="text-muted" role="status">Se encontraron <strong><%= pagination.totalItems %></strong> productos que coinciden con «<%= search %>».</p>
+  <% } %>
 
   <div class="admin-card admin-table-wrap ui-table-wrap admin-mobile-card-wrap">
   <table
@@ -137,12 +166,14 @@
               <form action="/reactivar-producto/<%= product._id %>" method="POST">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="hidden" name="page" value="<%= pagination.currentPage %>">
+                <input type="hidden" name="search" value="<%= search || '' %>">
                 <button type="submit" class="btn btn-success admin-button admin-button--primary">Reactivar</button>
               </form>
             <% } else { %>
               <form action="/retirar-producto/<%= product._id %>" method="POST">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="hidden" name="page" value="<%= pagination.currentPage %>">
+                <input type="hidden" name="search" value="<%= search || '' %>">
                 <button type="submit" class="btn btn-warning admin-button">Desactivar</button>
               </form>
             <% } %>
@@ -155,7 +186,8 @@
   </div>
   <%- include('../../include/_adminEmptyState', {
     show: !productos.length,
-    message: 'No hay productos registrados.'
+    message: searchMessage || (search ? 'No se encontraron productos para «' + search + '».' : 'No hay productos registrados.'),
+    description: search && !searchMessage ? 'Prueba con otra parte del nombre del producto.' : ''
   }) %>
   <%- include('../../include/_adminPagination', { pagination, label: 'productos' }) %>
 </main>

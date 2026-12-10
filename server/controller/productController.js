@@ -39,15 +39,23 @@ exports.deleteFromPage = async (req, res, next) => {
     }
 };
 
-function productListPath(pageValue) {
+function productListPath(pageValue, searchValue) {
+    const query = new URLSearchParams();
     const pageText = String(pageValue ?? '');
-    if (!/^\d+$/.test(pageText)) return '/read-producto';
 
-    const requestedPage = Number(pageText);
-    if (!Number.isSafeInteger(requestedPage) || requestedPage < 1) return '/read-producto';
+    if (/^\d+$/.test(pageText)) {
+        const requestedPage = Number(pageText);
+        if (Number.isSafeInteger(requestedPage) && requestedPage > 0) {
+            const { page } = adminPagination.requested({ page: requestedPage });
+            query.set('page', String(page));
+        }
+    }
 
-    const { page } = adminPagination.requested({ page: requestedPage });
-    return `/read-producto?page=${page}`;
+    const search = typeof searchValue === 'string' ? searchValue.trim().slice(0, 100) : '';
+    if (search.length >= 2) query.set('search', search);
+
+    const suffix = query.toString();
+    return suffix ? `/read-producto?${suffix}` : '/read-producto';
 }
 
 async function changeAvailabilityFromPage(req, res, next, action, successMessage, fallbackMessage) {
@@ -59,7 +67,7 @@ async function changeAvailabilityFromPage(req, res, next, action, successMessage
     }
     try {
         await saveSession(req);
-        return res.redirect(303, productListPath(req.body?.page));
+        return res.redirect(303, productListPath(req.body?.page, req.body?.search));
     } catch (error) {
         return next(error);
     }

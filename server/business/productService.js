@@ -161,6 +161,21 @@ async function reactivate(id) {
     return product;
 }
 
+async function searchByName(query = {}) {
+    const text = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
+    if (text.length < 2) throw new BusinessError('Mínimo 2 caracteres para buscar.');
+
+    const specialCharacters = new Set(['\\', '.', '*', '+', '?', '^', '$', '{', '}', '(', ')', '|', '[', ']']);
+    const escapedText = [...text]
+        .map((character) => (specialCharacters.has(character) ? '\\' : '') + character)
+        .join('');
+
+    return queryPage(Product, query, {
+        filter: { nombre: { $regex: escapedText, $options: 'i' } },
+        sort: { fechaIngreso: -1, _id: -1 },
+        populate: [['marca'], ['categoria'], ['proveedor']],
+    });
+}
 async function search(value) {
     const text = typeof value === 'string' ? value.trim().slice(0, 100) : '';
     if (text.length < 2) throw new BusinessError('Mínimo 2 caracteres para buscar.');
@@ -225,6 +240,7 @@ module.exports = {
     reactivate,
     remove,
     search,
+    searchByName,
     stockAlerts,
     updatedPhotos,
     list: (query) =>
