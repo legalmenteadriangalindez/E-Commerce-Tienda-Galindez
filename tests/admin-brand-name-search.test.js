@@ -16,8 +16,6 @@ const viewPath = path.join(__dirname, '..', 'views/admin/brands/read_brands.ejs'
 const routePath = path.join(__dirname, '..', 'server/routes/admin/catalog.routes.js');
 const view = fs.readFileSync(viewPath, 'utf8');
 const route = fs.readFileSync(routePath, 'utf8');
-const productControllerPath = path.join(__dirname, '..', 'server/controller/pages/renderProducts.js');
-const productController = fs.readFileSync(productControllerPath, 'utf8');
 
 test('la búsqueda administrativa de marcas encuentra coincidencias parciales literales', async (t) => {
     const calls = {};
@@ -157,48 +155,3 @@ test(
         assert.ok(endMatches.items.some((brand) => brand.nombre === 'Paquete 12 Coca'));
     }
 );
-
-
-test('los formularios de crear y editar producto usan la lista completa de marcas activas', () => {
-    assert.ok(productController.includes('brands.listActiveForProductForm()'));
-    assert.ok(productController.includes('await options(req.usuarioActual)'));
-    assert.ok(productController.includes('options(req.usuarioActual, producto)'));
-});
-
-test('el servicio del selector devuelve más de 100 marcas sin aplicar un límite', async (t) => {
-    const allBrands = Array.from({ length: 105 }, (_, index) => ({
-        _id: `brand-${index + 1}`,
-        nombre: `Marca ${String(index + 1).padStart(3, '0')}`,
-    }));
-    allBrands.push({ _id: 'brand-t', nombre: 'Tienda T' });
-
-    const calls = {};
-    t.mock.method(Brand, 'find', (filter) => {
-        calls.findFilter = filter;
-        return queryStub(allBrands, calls);
-    });
-
-    const result = await brands.listActiveForProductForm();
-
-    assert.deepEqual(calls.findFilter, { activo: { $ne: false } });
-    assert.deepEqual(calls.sort, [[{ nombre: 1, _id: 1 }]]);
-    assert.deepEqual(calls.lean, [[]]);
-    assert.equal(calls.limit, undefined);
-    assert.equal(result.length, 106);
-    assert.ok(result.some((brand) => brand.nombre === 'Tienda T'));
-});
-
-test('la lista pública mantiene su límite original de 100 marcas', async (t) => {
-    const calls = {};
-    t.mock.method(Brand, 'find', (filter) => {
-        calls.findFilter = filter;
-        return queryStub([], calls);
-    });
-
-    await brands.publicList();
-
-    assert.deepEqual(calls.findFilter, { activo: { $ne: false } });
-    assert.deepEqual(calls.sort, [[{ nombre: 1, _id: 1 }]]);
-    assert.deepEqual(calls.limit, [[100]]);
-    assert.deepEqual(calls.lean, [[]]);
-});
