@@ -70,7 +70,7 @@ function includeSelected(items, selected) {
 }
 async function options(actor, product = {}) {
     const [brandList, categoryPage, providerPage] = await Promise.all([
-        brands.publicList(),
+        brands.listActiveForProductForm(),
         categories.list({ limit: 50 }),
         hasPermission(actor, P.PROVIDERS_MANAGE) ? providers.listActive({ limit: 50 }) : { items: [] },
     ]);
