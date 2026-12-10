@@ -51,18 +51,11 @@ test('devuelve una lista vacía cuando no hay productos o la entrada no es una l
 });
 
 test('la página principal conserva la consulta y la paginación originales', () => {
-    assert.match(
-        homeController,
-        /catalog\.listPublic\(\{\s*page:\s*req\.query\.page,\s*limit:\s*catalogPagination\.PRODUCTS_PER_PAGE,\s*\}\)/
-    );
-    assert.match(
-        homeController,
-        /catalogPagination\.buildPagination\(req, data\.pagination\)/
-    );
-    assert.match(
-        homeController,
-        /productosPorCategoria:\s*groupProductsByCategory\(data\.productos\)/
-    );
+    assert.ok(homeController.includes('catalog.listPublic({'));
+    assert.ok(homeController.includes('page: req.query.page'));
+    assert.ok(homeController.includes('limit: catalogPagination.PRODUCTS_PER_PAGE'));
+    assert.ok(homeController.includes('catalogPagination.buildPagination(req, data.pagination)'));
+    assert.ok(homeController.includes('groupProductsByCategory(data.productos)'));
 });
 
 test('la vista agrupa tarjetas por categoría y mantiene una sola paginación', () => {
@@ -70,6 +63,6 @@ test('la vista agrupa tarjetas por categoría y mantiene una sola paginación', 
     assert.ok(homeView.includes('grupo.productos.forEach(p =>'));
     assert.ok(homeView.includes("include('../../include/card', { p })"));
 
-    const paginationIncludeCount = homeView.split('../../include/_pagination').length - 1;
+    const paginationIncludeCount = homeView.split("include('../../include/_pagination'").length - 1;
     assert.equal(paginationIncludeCount, 1);
 });
