@@ -12,6 +12,23 @@
     actionLabel: 'Crear marca'
   }) %>
 
+
+  <form action="/admin/brands/read-brands" method="GET" class="row g-2 align-items-end mb-3" role="search" aria-label="Buscar marcas por nombre">
+    <div class="col-12 col-md-6 col-lg-5">
+      <label for="brand-name-search" class="form-label">Buscar marca por nombre</label>
+      <input id="brand-name-search" name="search" type="search" class="form-control" value="<%= search || '' %>" minlength="2" maxlength="100" placeholder="Escribe cualquier parte del nombre" autocomplete="off">
+    </div>
+    <div class="col-auto"><button type="submit" class="admin-button admin-button--primary">Buscar</button></div>
+    <% if (search) { %>
+      <div class="col-auto"><a href="/admin/brands/read-brands" class="admin-button admin-button--secondary">Limpiar búsqueda</a></div>
+    <% } %>
+  </form>
+  <% if (searchMessage) { %>
+    <p class="text-muted" role="status"><%= searchMessage %></p>
+  <% } else if (search && brands.length) { %>
+    <p class="text-muted" role="status">Se encontraron <strong><%= pagination.totalItems %></strong> marcas que coinciden con «<%= search %>».</p>
+  <% } %>
+
   <div class="admin-card admin-table-wrap ui-table-wrap">
   <table class="table ui-table admin-table">
     <thead>
@@ -50,6 +67,8 @@
     <% if (brand.activo === false) { %>
         <form action="/reactivar-marca/<%= brand._id %>" method="POST">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="page" value="<%= pagination.currentPage %>">
+            <input type="hidden" name="search" value="<%= search || '' %>">
             <button type="submit" class="btn btn-success admin-button admin-button--primary">
                 Reactivar
             </button>
@@ -57,6 +76,8 @@
     <% } else { %>
         <form action="/retirar-marca/<%= brand._id %>" method="POST">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="page" value="<%= pagination.currentPage %>">
+            <input type="hidden" name="search" value="<%= search || '' %>">
             <button type="submit" class="btn btn-warning admin-button">
                 Desactivar
             </button>
@@ -70,7 +91,8 @@
   </div>
   <%- include('../../include/_adminEmptyState', {
     show: !brands.length,
-    message: 'No hay marcas registradas.'
+    message: searchMessage || (search ? 'No se encontraron marcas para «' + search + '».' : 'No hay marcas registradas.'),
+    description: search && !searchMessage ? 'Prueba con otra parte del nombre de la marca.' : ''
   }) %>
   <%- include('../../include/_adminPagination', { pagination, label: 'marcas' }) %>
 

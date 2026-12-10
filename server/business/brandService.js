@@ -50,6 +50,37 @@ async function reactivate(id) {
 
     return brand;
 }
+
+async function searchByName(query = {}) {
+    const text = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
+    if (text.length < 2) throw new BusinessError('Mínimo 2 caracteres para buscar.');
+
+    const specialCharacters = new Set([
+        String.fromCharCode(92),
+        '.',
+        '*',
+        '+',
+        '?',
+        '^',
+        '$',
+        '{',
+        '}',
+        '(',
+        ')',
+        '|',
+        '[',
+        ']',
+    ]);
+    const escapedText = [...text]
+        .map((character) => (specialCharacters.has(character) ? String.fromCharCode(92) : '') + character)
+        .join('');
+
+    return queryPage(Brand, query, {
+        filter: { nombre: { $regex: escapedText, $options: 'i' } },
+        sort: { nombre: 1, _id: 1 },
+    });
+}
+
 module.exports = {
     get,
     byName,
@@ -57,6 +88,7 @@ module.exports = {
     update,
     retire,
     reactivate,
+    searchByName,
     list: (query) => queryPage(Brand, query),
     publicPage: (query) => queryPage(Brand, query, { filter: { activo: { $ne: false } } }),
     publicList: () =>
