@@ -18,46 +18,40 @@ const routePath = path.join(__dirname, '..', 'server/routes/admin/catalog.routes
 const view = fs.readFileSync(viewPath, 'utf8');
 const route = fs.readFileSync(routePath, 'utf8');
 
-test(
-    'la búsqueda administrativa encuentra coincidencias parciales literales sin filtrar disponibilidad',
-    async (t) => {
-        const calls = {};
+test('la búsqueda administrativa encuentra coincidencias parciales literales sin filtrar disponibilidad', async (t) => {
+    const calls = {};
 
-        t.mock.method(Product, 'countDocuments', async (filter) => {
-            calls.countFilter = filter;
-            return 21;
-        });
-        t.mock.method(Product, 'find', (filter) => {
-            calls.findFilter = filter;
-            return queryStub([{ _id: 'producto-1', nombre: 'C++ Cola 1.5L' }], calls);
-        });
+    t.mock.method(Product, 'countDocuments', async (filter) => {
+        calls.countFilter = filter;
+        return 21;
+    });
+    t.mock.method(Product, 'find', (filter) => {
+        calls.findFilter = filter;
+        return queryStub([{ _id: 'producto-1', nombre: 'C++ Cola 1.5L' }], calls);
+    });
 
-        const result = await products.searchByName({ search: 'c++', page: '2', limit: 10 });
-        const expectedFilter = { nombre: { $regex: 'c\\+\\+', $options: 'i' } };
+    const result = await products.searchByName({ search: 'c++', page: '2', limit: 10 });
+    const expectedFilter = { nombre: { $regex: 'c\\+\\+', $options: 'i' } };
 
-        assert.deepEqual(calls.countFilter, expectedFilter);
-        assert.deepEqual(calls.findFilter, expectedFilter);
-        assert.deepEqual(calls.sort, [[{ fechaIngreso: -1, _id: -1 }]]);
-        assert.deepEqual(calls.populate, [['marca'], ['categoria'], ['proveedor']]);
-        assert.deepEqual(calls.skip, [[10]]);
-        assert.deepEqual(calls.limit, [[10]]);
-        assert.deepEqual(result.items, [{ _id: 'producto-1', nombre: 'C++ Cola 1.5L' }]);
-        assert.equal(result.pagination.totalItems, 21);
-        assert.equal(result.pagination.totalPages, 3);
-    }
-);
+    assert.deepEqual(calls.countFilter, expectedFilter);
+    assert.deepEqual(calls.findFilter, expectedFilter);
+    assert.deepEqual(calls.sort, [[{ fechaIngreso: -1, _id: -1 }]]);
+    assert.deepEqual(calls.populate, [['marca'], ['categoria'], ['proveedor']]);
+    assert.deepEqual(calls.skip, [[10]]);
+    assert.deepEqual(calls.limit, [[10]]);
+    assert.deepEqual(result.items, [{ _id: 'producto-1', nombre: 'C++ Cola 1.5L' }]);
+    assert.equal(result.pagination.totalItems, 21);
+    assert.equal(result.pagination.totalPages, 3);
+});
 
 test('la búsqueda administrativa exige dos caracteres como mínimo', async () => {
-    await assert.rejects(
-        products.searchByName({ search: 'a' }),
-        (error) => error.status === 400
-    );
+    await assert.rejects(products.searchByName({ search: 'a' }), (error) => error.status === 400);
 });
 
 test('la vista administrativa consulta por GET y conserva el término en el formulario', () => {
     assert.ok(view.includes('action="/read-producto" method="GET"'));
     assert.ok(view.includes('name="search"'));
-    assert.ok(view.includes("value=\"<%= search || '' %>\""));
+    assert.ok(view.includes('value="<%= search || \'\' %>"'));
 });
 
 test('la paginación de resultados conserva el término de búsqueda', async (t) => {
@@ -90,10 +84,7 @@ test('la paginación de resultados conserva el término de búsqueda', async (t)
 
 test('la búsqueda está protegida por el permiso administrativo de lectura de catálogo', () => {
     assert.ok(route.includes("router.get('/read-producto', requirePermission(P.CATALOG_READ)"));
-    assert.equal(
-        auth.hasPermission({ rol: { nombre: 'Admin', permisos: [] } }, P.CATALOG_READ),
-        true
-    );
+    assert.equal(auth.hasPermission({ rol: { nombre: 'Admin', permisos: [] } }, P.CATALOG_READ), true);
 
     for (const roleName of ['Cliente', 'dealer']) {
         const usuario = {
@@ -135,14 +126,10 @@ test('cambiar disponibilidad conserva la búsqueda y la página actual', async (
 test(
     'la búsqueda parcial encuentra coincidencias al inicio, en medio y al final del nombre',
     {
-        skip: process.env.COMMERCE_TEST_MONGO_URI
-            ? false
-            : 'Ejecuta npm run test:integration.',
+        skip: process.env.COMMERCE_TEST_MONGO_URI ? false : 'Ejecuta npm run test:integration.',
     },
     async (t) => {
-        const app = await require('./helpers/reviewApp').startReviewApp(
-            process.env.COMMERCE_TEST_MONGO_URI
-        );
+        const app = await require('./helpers/reviewApp').startReviewApp(process.env.COMMERCE_TEST_MONGO_URI);
         t.after(() => app.close());
 
         const fixtures = [
