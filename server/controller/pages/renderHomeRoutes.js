@@ -10,6 +10,7 @@ exports.homeRoutes = async (req, res) => {
         const data = await catalog.listPublic({
             page: req.query.page,
             limit: HOME_PRODUCTS_PER_PAGE,
+            groupByCategory: true,
         });
 
         return res.render('client/home/index', {

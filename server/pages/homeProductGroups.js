@@ -17,9 +17,8 @@ function groupProductsByCategory(products = []) {
         groups.get(categoryName).push(product);
     }
 
-    return [...groups.entries()]
-        .map(([nombre, productos]) => ({ nombre, productos }))
-        .sort((left, right) => left.nombre.localeCompare(right.nombre, 'es'));
+    // Conserva el orden global de categorías definido antes de aplicar la paginación.
+    return [...groups.entries()].map(([nombre, productos]) => ({ nombre, productos }));
 }
 
 module.exports = groupProductsByCategory;
