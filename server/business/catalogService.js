@@ -20,7 +20,7 @@ function parsePositiveInteger(value, fallback) {
 }
 
 function escapeRegex(value) {
-    return value.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function normalizeFilterValue(value) {
@@ -75,7 +75,8 @@ async function findPublicProductsByCategory(filter, page, limit) {
         { $sort: { categorySortName: 1, fechaIngreso: -1, _id: -1 } },
         { $skip: (page - 1) * limit },
         { $limit: limit },
-        { $project: {
+        {
+            $project: {
                 _id: 1,
                 nombre: 1,
                 descripcion: 1,
@@ -87,7 +88,8 @@ async function findPublicProductsByCategory(filter, page, limit) {
                 stock: 1,
                 enPromocion: 1,
                 fechaIngreso: 1,
-            } },
+            },
+        },
     ])
         .collation({ locale: 'es' })
         .allowDiskUse(true)
