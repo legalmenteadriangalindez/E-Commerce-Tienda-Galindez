@@ -88,7 +88,13 @@ exports.update_products = wrap(async (req, res) => {
     res.render('admin/products/update_products', { producto, ...(await options(req.usuarioActual, producto)) });
 });
 exports.read_products = wrap(async (req, res) => {
-    const result = await products.list({ page: req.query.page, limit: 10 });
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+    const searchMessage = search.length === 1 ? 'Ingresa al menos 2 caracteres para buscar.' : '';
+    const result = search.length >= 2
+        ? await products.searchByName({ search, page: req.query.page, limit: 10 })
+        : search
+          ? { items: [], pagination: { page: 1, limit: 10, totalItems: 0, totalPages: 0 } }
+          : await products.list({ page: req.query.page, limit: 10 });
     const catalogNotice = req.session.catalogNotice || '';
     const catalogError = req.session.catalogError || '';
     delete req.session.catalogNotice;
@@ -98,6 +104,8 @@ exports.read_products = wrap(async (req, res) => {
         pagination: pagination.buildPagination(req, result.pagination),
         catalogNotice,
         catalogError,
+        search,
+        searchMessage,
     });
 });
 exports.read_stock = wrap(async (req, res) => {
