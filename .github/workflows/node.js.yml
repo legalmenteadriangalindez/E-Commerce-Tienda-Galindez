@@ -28,11 +28,6 @@ jobs:
               run: npm ci
             - name: ESLint
               run: npm run lint
-            - name: Diagnóstico temporal de formato del test de búsqueda
-              if: matrix.node == 22
-              run: |
-                  npx prettier tests/admin-product-name-search.test.js --write
-                  cat tests/admin-product-name-search.test.js
             - name: Formato Prettier
               run: npm run format:check
             - name: Pruebas unitarias y de rutas
