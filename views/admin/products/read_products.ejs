@@ -136,11 +136,13 @@
             <% if (product.activo === false) { %>
               <form action="/reactivar-producto/<%= product._id %>" method="POST">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="page" value="<%= pagination.currentPage %>">
                 <button type="submit" class="btn btn-success admin-button admin-button--primary">Reactivar</button>
               </form>
             <% } else { %>
               <form action="/retirar-producto/<%= product._id %>" method="POST">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="page" value="<%= pagination.currentPage %>">
                 <button type="submit" class="btn btn-warning admin-button">Desactivar</button>
               </form>
             <% } %>
