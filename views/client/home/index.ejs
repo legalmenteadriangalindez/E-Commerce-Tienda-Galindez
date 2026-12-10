@@ -15,7 +15,25 @@
 <% } else { %>
     <% productosPorCategoria.forEach(grupo => { %>
         <section class="container-fluid py-2" aria-label="Productos de la categoría <%= grupo.nombre %>">
-            <h2 class="h4 fw-bold mb-2 px-2"><%= grupo.nombre %></h2>
+            <header
+                class="d-flex align-items-center gap-3 px-3 py-3 mb-3 rounded-3 border border-start border-4 shadow-sm"
+                style="background-color: var(--color-surface-warm); border-color: var(--color-border) !important; border-left-color: var(--color-brand-accent) !important;"
+            >
+                <span
+                    class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+                    style="width: 2.5rem; height: 2.5rem; background-color: var(--color-accent-soft); color: var(--color-brand-accent-dark);"
+                    aria-hidden="true"
+                >
+                    <i class="bi bi-grid-3x3-gap-fill"></i>
+                </span>
+                <div>
+                    <span
+                        class="d-block small text-uppercase fw-bold"
+                        style="color: var(--color-brand-accent-dark); letter-spacing: 0.08em;"
+                    >Categoría</span>
+                    <h2 class="h5 mb-0 fw-bold" style="color: var(--color-brand-dark);"><%= grupo.nombre %></h2>
+                </div>
+            </header>
             <div class="container-cards">
                 <% grupo.productos.forEach(p => { %>
                     <%- include('../../include/card', { p }) %>
