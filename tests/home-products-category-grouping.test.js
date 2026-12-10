@@ -31,15 +31,10 @@ test('agrupa los productos de la página por categoría y conserva su orden inte
     const originalOrder = products.map((item) => item._id);
 
     const groups = groupProductsByCategory(products);
+    const groupedProductIds = groups.map((group) => group.productos.map((item) => item._id));
 
-    assert.deepEqual(
-        groups.map((group) => group.nombre),
-        ['Aseo', 'Lácteos', 'Sin categoría']
-    );
-    assert.deepEqual(
-        groups.map((group) => group.productos.map((item) => item._id)),
-        [['2'], ['1', '3'], ['4']]
-    );
+    assert.deepEqual(groups.map((group) => group.nombre), ['Aseo', 'Lácteos', 'Sin categoría']);
+    assert.deepEqual(groupedProductIds, [['2'], ['1', '3'], ['4']]);
     assert.deepEqual(products.map((item) => item._id), originalOrder);
     assert.strictEqual(groups[1].productos[0], products[0]);
 });
