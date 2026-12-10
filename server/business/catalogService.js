@@ -20,7 +20,7 @@ function parsePositiveInteger(value, fallback) {
 }
 
 function escapeRegex(value) {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return value.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
 }
 
 function normalizeFilterValue(value) {
@@ -54,6 +54,39 @@ function emptyPage(limit) {
     };
 }
 
+async function findPublicProductsByCategory(filter, page, limit) {
+    const products = await Product.aggregate([
+        { $match: filter },
+        {
+            $lookup: {
+                from: Category.collection.name,
+                localField: 'categoria',
+                foreignField: '_id',
+                as: 'categorySort',
+            },
+        },
+        {
+            $addFields: {
+                categorySortName: {
+                    $ifNull: [{ $arrayElemAt: ['$categorySort.nombre', 0] }, 'Sin categoría'],
+                },
+            },
+        },
+        { $sort: { categorySortName: 1, fechaIngreso: -1, _id: -1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+        { $project: { categorySort: 0, categorySortName: 0 } },
+    ])
+        .collation({ locale: 'es' })
+        .allowDiskUse(true)
+        .exec();
+
+    return Product.populate(products, [
+        { path: 'marca', select: 'nombre' },
+        { path: 'categoria', select: 'nombre' },
+    ]);
+}
+
 /**
  * Consulta reutilizable para las páginas renderizadas y el endpoint público.
  * La vista no hace una petición HTTP a su propio dominio: ambas capas
@@ -72,14 +105,14 @@ async function listPublic(options = {}) {
     const [category, brand] = await Promise.all([
         categoryName
             ? Category.findOne({
-                  nombre: new RegExp(`^${escapeRegex(categoryName)}$`, 'i'),
+                  nombre: new RegExp('^' + escapeRegex(categoryName) + '$', 'i'),
               })
                   .select('_id')
                   .lean()
             : null,
         brandName
             ? Brand.findOne({
-                  nombre: new RegExp(`^${escapeRegex(brandName)}$`, 'i'),
+                  nombre: new RegExp('^' + escapeRegex(brandName) + '$', 'i'),
               })
                   .select('_id')
                   .lean()
@@ -108,14 +141,17 @@ async function listPublic(options = {}) {
     const totalItems = await Product.countDocuments(filter);
     const totalPages = Math.ceil(totalItems / limit);
     const page = Math.min(pageRequested, totalPages || 1);
-    const productos = await Product.find(filter)
-        .select(PUBLIC_FIELDS)
-        .populate('marca', 'nombre')
-        .populate('categoria', 'nombre')
-        .sort({ fechaIngreso: -1, _id: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean();
+    const productos =
+        options.groupByCategory === true
+            ? await findPublicProductsByCategory(filter, page, limit)
+            : await Product.find(filter)
+                  .select(PUBLIC_FIELDS)
+                  .populate('marca', 'nombre')
+                  .populate('categoria', 'nombre')
+                  .sort({ fechaIngreso: -1, _id: -1 })
+                  .skip((page - 1) * limit)
+                  .limit(limit)
+                  .lean();
 
     return {
         productos,
