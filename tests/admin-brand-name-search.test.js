@@ -126,3 +126,32 @@ test('desactivar y reactivar una marca conserva la página y el término de bús
         [303, '/admin/brands/read-brands?page=3&search=coca+cola'],
     ]);
 });
+
+test(
+    'la búsqueda parcial de marcas encuentra coincidencias al inicio, en medio y al final e incluye marcas inactivas',
+    {
+        skip: process.env.COMMERCE_TEST_MONGO_URI ? false : 'Ejecuta npm run test:integration.',
+    },
+    async (t) => {
+        const app = await require('./helpers/reviewApp').startReviewApp(process.env.COMMERCE_TEST_MONGO_URI);
+        t.after(() => app.close());
+
+        const fixtures = [
+            { nombre: 'Arroz Diana Premium', activo: true },
+            { nombre: 'Galletas Cola Mix', activo: false },
+            { nombre: 'Paquete 12 Coca', activo: true },
+        ];
+
+        await Brand.insertMany(fixtures);
+
+        const [startMatches, middleMatches, endMatches] = await Promise.all([
+            brands.searchByName({ search: 'Arroz' }),
+            brands.searchByName({ search: 'Cola' }),
+            brands.searchByName({ search: 'Coca' }),
+        ]);
+
+        assert.ok(startMatches.items.some((brand) => brand.nombre === 'Arroz Diana Premium'));
+        assert.ok(middleMatches.items.some((brand) => brand.nombre === 'Galletas Cola Mix'));
+        assert.ok(endMatches.items.some((brand) => brand.nombre === 'Paquete 12 Coca'));
+    }
+);
