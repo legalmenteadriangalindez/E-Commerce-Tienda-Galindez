@@ -1,8 +1,4 @@
-function compareCategories(first, second) {
-    return first.nombre.localeCompare(second.nombre, 'es', {
-        sensitivity: 'base',
-    });
-}
+'use strict';
 
 function groupProductsByCategory(products = []) {
     if (!Array.isArray(products)) return [];
@@ -16,15 +12,13 @@ function groupProductsByCategory(products = []) {
                 ? rawCategoryName.trim()
                 : 'Sin categoría';
 
-        if (!groups.has(categoryName)) {
-            groups.set(categoryName, []);
-        }
+        if (!groups.has(categoryName)) groups.set(categoryName, []);
         groups.get(categoryName).push(product);
     }
 
     return [...groups.entries()]
         .map(([nombre, productos]) => ({ nombre, productos }))
-        .sort(compareCategories);
+        .sort((left, right) => left.nombre.localeCompare(right.nombre, 'es'));
 }
 
 module.exports = groupProductsByCategory;
