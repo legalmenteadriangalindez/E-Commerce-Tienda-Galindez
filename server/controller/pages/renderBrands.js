@@ -3,6 +3,7 @@ const pagination = require('../../services/catalogPagination');
 const brands = require('../../business/brandService');
 const catalog = require('../../business/catalogService');
 const catalogPagination = pagination;
+const adminPagination = require('../../services/adminPagination');
 exports.brands = wrap(async (req, res) => {
     const result = await brands.publicPage({ page: req.query.page, limit: 10 });
     return res.render('client/brands/brands', {
@@ -22,20 +23,53 @@ exports.update_brand_data = wrap(async (req, res) => {
     await brands.update(req.params.id, req.body, req.file);
     res.redirect(303, '/admin/brands/read-brands');
 });
+function brandListPath(pageValue, searchValue) {
+    const query = new URLSearchParams();
+    const pageText = String(pageValue ?? '');
+
+    if (/^\d+$/.test(pageText)) {
+        const requestedPage = Number(pageText);
+        if (Number.isSafeInteger(requestedPage) && requestedPage > 0) {
+            const { page } = adminPagination.requested({ page: requestedPage });
+            query.set('page', String(page));
+        }
+    }
+
+    const search = typeof searchValue === 'string' ? searchValue.trim().slice(0, 100) : '';
+    if (search.length >= 2) query.set('search', search);
+
+    const suffix = query.toString();
+    return suffix ? '/admin/brands/read-brands?' + suffix : '/admin/brands/read-brands';
+}
+
 exports.retire_brand = wrap(async (req, res) => {
     await brands.retire(req.params.id);
-    res.redirect(303, '/admin/brands/read-brands');
+    res.redirect(303, brandListPath(req.body?.page, req.body?.search));
 });
 
 exports.reactivate_brand = wrap(async (req, res) => {
     await brands.reactivate(req.params.id);
-    res.redirect(303, '/admin/brands/read-brands');
+    res.redirect(303, brandListPath(req.body?.page, req.body?.search));
 });
+
 exports.read_brands = wrap(async (req, res) => {
-    const result = await brands.list({ page: req.query.page, limit: 10 });
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+    const searchMessage = search.length === 1 ? 'Ingresa al menos 2 caracteres para buscar.' : '';
+    let result;
+
+    if (search.length >= 2) {
+        result = await brands.searchByName({ search, page: req.query.page, limit: 10 });
+    } else if (search) {
+        result = { items: [], pagination: { page: 1, limit: 10, totalItems: 0, totalPages: 0 } };
+    } else {
+        result = await brands.list({ page: req.query.page, limit: 10 });
+    }
+
     res.render('admin/brands/read_brands', {
         brands: result.items,
         pagination: pagination.buildPagination(req, result.pagination),
+        search,
+        searchMessage,
     });
 });
 exports.Productbrands = async (req, res) => {
