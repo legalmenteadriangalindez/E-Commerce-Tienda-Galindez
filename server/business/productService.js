@@ -161,6 +161,94 @@ async function reactivate(id) {
     return product;
 }
 
+async function searchByName(query = {}) {
+    const text = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
+    if (text.length < 2) throw new BusinessError('Mínimo 2 caracteres para buscar.');
+
+    const specialCharacters = new Set(['\\', '.', '*', '+', '?', '^', '
+    const text = typeof value === 'string' ? value.trim().slice(0, 100) : '';
+    if (text.length < 2) throw new BusinessError('Mínimo 2 caracteres para buscar.');
+    const products = await Product.find({
+        nombre: { $regex: text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' },
+        stock: { $gt: 0 },
+        activo: { $ne: false },
+    })
+        .select('nombre precioVenta precioVentaCents stock fotos')
+        .limit(10)
+        .lean();
+    return products.map((product) => ({
+        ...product,
+        precioCents: money.readCents(product.precioVentaCents, product.precioVenta),
+        precio: money.display(product.precioVentaCents, product.precioVenta),
+    }));
+}
+
+async function stockAlerts(query = {}) {
+    const { page, limit } = pagination.requested(query, 10);
+    const filter = {
+        activo: { $ne: false },
+        $expr: { $lte: [{ $ifNull: ['$stock', 0] }, { $ifNull: ['$stockMinimo', 0] }] },
+    };
+    const totalItems = await Product.countDocuments(filter);
+    const metadata = pagination.metadata(page, limit, totalItems);
+    const productos = await Product.aggregate([
+        { $match: filter },
+        {
+            $addFields: {
+                stockMinimo: { $ifNull: ['$stockMinimo', 0] },
+                prioridad: { $cond: [{ $lte: ['$stock', 0] }, 3, 2] },
+                estado: { $cond: [{ $lte: ['$stock', 0] }, 'CRITICO', 'BAJO'] },
+            },
+        },
+        { $sort: { prioridad: -1, stock: 1, nombre: 1, _id: 1 } },
+        { $skip: (metadata.page - 1) * limit },
+        { $limit: limit },
+        { $lookup: { from: Category.collection.name, localField: 'categoria', foreignField: '_id', as: 'category' } },
+        { $unwind: { path: '$category', preserveNullAndEmptyArrays: true } },
+        {
+            $project: {
+                _id: 0,
+                id: '$_id',
+                nombre: 1,
+                stock: 1,
+                stockMinimo: 1,
+                categoria: { $ifNull: ['$category.nombre', 'Sin categoría'] },
+                estado: 1,
+                prioridad: 1,
+            },
+        },
+    ]);
+    return { totalAlertas: totalItems, productos, pagination: metadata };
+}
+
+module.exports = {
+    create,
+    get,
+    update,
+    retire,
+    reactivate,
+    remove,
+    search,
+    searchByName,
+    stockAlerts,
+    updatedPhotos,
+    list: (query) =>
+        queryPage(Product, query, {
+            sort: { fechaIngreso: -1, _id: -1 },
+            populate: [['marca'], ['categoria'], ['proveedor']],
+        }),
+};
+, '{', '}', '(', ')', '|', '[', ']']);
+    const escapedText = [...text]
+        .map((character) => (specialCharacters.has(character) ? '\\' : '') + character)
+        .join('');
+
+    return queryPage(Product, query, {
+        filter: { nombre: { $regex: escapedText, $options: 'i' } },
+        sort: { fechaIngreso: -1, _id: -1 },
+        populate: [['marca'], ['categoria'], ['proveedor']],
+    });
+}
 async function search(value) {
     const text = typeof value === 'string' ? value.trim().slice(0, 100) : '';
     if (text.length < 2) throw new BusinessError('Mínimo 2 caracteres para buscar.');
