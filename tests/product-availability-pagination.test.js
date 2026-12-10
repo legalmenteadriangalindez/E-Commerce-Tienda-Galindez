@@ -9,10 +9,7 @@ const products = require('../server/business/productService');
 const productController = require('../server/controller/productController');
 
 const productId = '507f1f77bcf86cd799439011';
-const productListView = fs.readFileSync(
-    path.join(__dirname, '..', 'views/admin/products/read_products.ejs'),
-    'utf8'
-);
+const productListView = fs.readFileSync(path.join(__dirname, '..', 'views/admin/products/read_products.ejs'), 'utf8');
 
 async function submitAvailabilityChange(actionName, page) {
     const req = {
