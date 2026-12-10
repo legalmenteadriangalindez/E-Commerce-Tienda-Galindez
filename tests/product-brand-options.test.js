@@ -53,10 +53,7 @@ test('crear y editar producto reciben todas las marcas y editar conserva la marc
     const selectedInactiveBrand = { _id: 'brand-inactive', nombre: 'Marca anterior' };
     const brandList = t.mock.method(brandService, 'listActiveForProductForm', async () => allBrands);
     t.mock.method(categoryService, 'list', async () => ({ items: [] }));
-    t.mock.method(productService, 'get', async () => ({
-        _id: 'product-1',
-        marca: selectedInactiveBrand,
-    }));
+    t.mock.method(productService, 'get', async () => ({ _id: 'product-1', marca: selectedInactiveBrand }));
 
     const createResponse = makeResponse();
     await productPageController.create_product_form(
