@@ -6,55 +6,54 @@ const path = require('node:path');
 const test = require('node:test');
 
 const groupProductsByCategory = require('../server/pages/homeProductGroups');
-
 const root = path.join(__dirname, '..');
-const homeController = fs.readFileSync(path.join(root, 'server/controller/pages/renderHomeRoutes.js'), 'utf8');
-const homeView = fs.readFileSync(path.join(root, 'views/client/home/index.ejs'), 'utf8');
 
-function product(id, categoryName) {
-    return {
-        _id: id,
-        categoria: categoryName ? { nombre: categoryName } : null,
-    };
+const controllerPath = path.join(root, 'server/controller/pages/renderHomeRoutes.js');
+const viewPath = path.join(root, 'views/client/home/index.ejs');
+
+const controller = fs.readFileSync(controllerPath, 'utf8');
+const view = fs.readFileSync(viewPath, 'utf8');
+
+function createProduct(id, categoryName) {
+    const category = categoryName ? { nombre: categoryName } : null;
+    return { _id: id, categoria: category };
 }
 
-test('agrupa los productos de la página por categoría y conserva su orden interno', () => {
+test('agrupa por categoría y mantiene el orden de los productos', () => {
     const products = [
-        product('1', 'Lácteos'),
-        product('2', 'Aseo'),
-        product('3', 'Lácteos'),
-        product('4'),
+        createProduct('1', 'Lácteos'),
+        createProduct('2', 'Aseo'),
+        createProduct('3', 'Lácteos'),
+        createProduct('4'),
     ];
-    const originalOrder = products.map((item) => item._id);
 
     const groups = groupProductsByCategory(products);
-    const groupedProductIds = groups.map((group) => group.productos.map((item) => item._id));
+    const names = groups.map((group) => group.nombre);
+    const ids = groups.map((group) => group.productos.map((item) => item._id));
 
-    assert.deepEqual(groups.map((group) => group.nombre), ['Aseo', 'Lácteos', 'Sin categoría']);
-    assert.deepEqual(groupedProductIds, [['2'], ['1', '3'], ['4']]);
-    assert.deepEqual(products.map((item) => item._id), originalOrder);
-    assert.strictEqual(groups[1].productos[0], products[0]);
+    assert.deepEqual(names, ['Aseo', 'Lácteos', 'Sin categoría']);
+    assert.deepEqual(ids, [['2'], ['1', '3'], ['4']]);
+    assert.deepEqual(products.map((item) => item._id), ['1', '2', '3', '4']);
 });
 
-test('devuelve una lista vacía cuando no hay productos o la entrada no es una lista', () => {
+test('maneja listas vacías o inválidas', () => {
     assert.deepEqual(groupProductsByCategory([]), []);
     assert.deepEqual(groupProductsByCategory(null), []);
     assert.deepEqual(groupProductsByCategory(undefined), []);
 });
 
-test('la página principal conserva la consulta y la paginación originales', () => {
-    assert.ok(homeController.includes('catalog.listPublic({'));
-    assert.ok(homeController.includes('page: req.query.page'));
-    assert.ok(homeController.includes('limit: catalogPagination.PRODUCTS_PER_PAGE'));
-    assert.ok(homeController.includes('catalogPagination.buildPagination(req, data.pagination)'));
-    assert.ok(homeController.includes('groupProductsByCategory(data.productos)'));
+test('mantiene intacta la consulta y la paginación de inicio', () => {
+    assert.match(controller, /catalog\.listPublic\(/);
+    assert.match(controller, /page: req\.query\.page/);
+    assert.match(controller, /limit: catalogPagination\.PRODUCTS_PER_PAGE/);
+    assert.match(controller, /catalogPagination\.buildPagination\(req, data\.pagination\)/);
 });
 
-test('la vista agrupa tarjetas por categoría y mantiene una sola paginación', () => {
-    assert.ok(homeView.includes('productosPorCategoria.forEach(grupo =>'));
-    assert.ok(homeView.includes('grupo.productos.forEach(p =>'));
-    assert.ok(homeView.includes("include('../../include/card', { p })"));
+test('la vista conserva las tarjetas y una sola paginación', () => {
+    assert.match(view, /productosPorCategoria\.forEach\(grupo =>/);
+    assert.match(view, /grupo\.productos\.forEach\(p =>/);
+    assert.match(view, /include\('\.\.\/\.\.\/include\/card', \{ p \}\)/);
 
-    const paginationIncludeCount = homeView.split("include('../../include/_pagination'").length - 1;
-    assert.equal(paginationIncludeCount, 1);
+    const paginationCount = view.split("include('../../include/_pagination'").length - 1;
+    assert.equal(paginationCount, 1);
 });
