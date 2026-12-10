@@ -75,7 +75,19 @@ async function findPublicProductsByCategory(filter, page, limit) {
         { $sort: { categorySortName: 1, fechaIngreso: -1, _id: -1 } },
         { $skip: (page - 1) * limit },
         { $limit: limit },
-        { $project: { categorySort: 0, categorySortName: 0 } },
+        { $project: {
+                _id: 1,
+                nombre: 1,
+                descripcion: 1,
+                fotos: 1,
+                marca: 1,
+                categoria: 1,
+                precioVenta: 1,
+                precioVentaCents: 1,
+                stock: 1,
+                enPromocion: 1,
+                fechaIngreso: 1,
+            } },
     ])
         .collation({ locale: 'es' })
         .allowDiskUse(true)
