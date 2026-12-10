@@ -30,7 +30,13 @@ jobs:
               run: npm run lint
             - name: Pruebas focalizadas de búsqueda administrativa
               if: matrix.node == 22
-              run: node --test tests/admin-product-name-search.test.js
+              run: |
+                  curl --fail --location --retry 3 https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-8.0.17.tgz -o "$RUNNER_TEMP/admin-search-mongo.tgz"
+                  mkdir "$RUNNER_TEMP/admin-search-mongo"
+                  tar -xzf "$RUNNER_TEMP/admin-search-mongo.tgz" --strip-components=1 -C "$RUNNER_TEMP/admin-search-mongo"
+                  mkdir "$RUNNER_TEMP/admin-search-data"
+                  "$RUNNER_TEMP/admin-search-mongo/bin/mongod" --dbpath "$RUNNER_TEMP/admin-search-data" --bind_ip 127.0.0.1 --port 27017 --fork --logpath "$RUNNER_TEMP/admin-search-mongo.log"
+                  COMMERCE_TEST_MONGO_URI=mongodb://127.0.0.1:27017 node --test tests/admin-product-name-search.test.js
             - name: Formato Prettier
               run: npm run format:check
             - name: Pruebas unitarias y de rutas
