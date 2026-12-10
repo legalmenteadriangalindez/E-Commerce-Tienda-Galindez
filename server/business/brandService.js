@@ -90,6 +90,10 @@ module.exports = {
     reactivate,
     searchByName,
     list: (query) => queryPage(Brand, query),
+    listActiveForProductForm: () =>
+        Brand.find({ activo: { $ne: false } })
+            .sort({ nombre: 1, _id: 1 })
+            .lean(),
     publicPage: (query) => queryPage(Brand, query, { filter: { activo: { $ne: false } } }),
     publicList: () =>
         Brand.find({ activo: { $ne: false } })
