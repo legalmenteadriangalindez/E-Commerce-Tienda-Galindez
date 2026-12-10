@@ -119,14 +119,384 @@ async function listPublic(options = {}) {
     const [category, brand] = await Promise.all([
         categoryName
             ? Category.findOne({
-                  nombre: new RegExp('^' + escapeRegex(categoryName) + '$', 'i'),
+                  nombre: new RegExp(`^${escapeRegex(categoryName)}const mongoose = require('mongoose');
+const Product = require('../model/product');
+const Category = require('../model/categories');
+const Brand = require('../model/brands');
+
+const PUBLIC_FIELDS =
+    'nombre descripcion fotos marca categoria precioVenta precioVentaCents stock enPromocion fechaIngreso';
+
+class CatalogError extends Error {
+    constructor(message, status = 400) {
+        super(message);
+        this.name = 'CatalogError';
+        this.status = status;
+    }
+}
+
+function parsePositiveInteger(value, fallback) {
+    const parsed = Number.parseInt(value, 10);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function escapeRegex(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function normalizeFilterValue(value) {
+    return typeof value === 'string' ? value.trim().slice(0, 100) : '';
+}
+
+async function buildSearchFilter(value) {
+    const search = normalizeFilterValue(value);
+    if (!search) return {};
+
+    const pattern = new RegExp(escapeRegex(search), 'i');
+    const [brandIds, categoryIds] = await Promise.all([
+        Brand.find({ nombre: pattern }).distinct('_id'),
+        Category.find({ nombre: pattern }).distinct('_id'),
+    ]);
+
+    return {
+        $or: [
+            { nombre: pattern },
+            { descripcion: pattern },
+            { marca: { $in: brandIds } },
+            { categoria: { $in: categoryIds } },
+        ],
+    };
+}
+
+function emptyPage(limit) {
+    return {
+        productos: [],
+        pagination: { page: 1, limit, totalItems: 0, totalPages: 0 },
+    };
+}
+
+async function findPublicProductsByCategory(filter, page, limit) {
+    const products = await Product.aggregate([
+        { $match: filter },
+        {
+            $lookup: {
+                from: Category.collection.name,
+                localField: 'categoria',
+                foreignField: '_id',
+                as: 'categorySort',
+            },
+        },
+        {
+            $addFields: {
+                categorySortName: {
+                    $ifNull: [{ $arrayElemAt: ['$categorySort.nombre', 0] }, 'Sin categoría'],
+                },
+            },
+        },
+        { $sort: { categorySortName: 1, fechaIngreso: -1, _id: -1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+        {
+            $project: {
+                _id: 1,
+                nombre: 1,
+                descripcion: 1,
+                fotos: 1,
+                marca: 1,
+                categoria: 1,
+                precioVenta: 1,
+                precioVentaCents: 1,
+                stock: 1,
+                enPromocion: 1,
+                fechaIngreso: 1,
+            },
+        },
+    ])
+        .collation({ locale: 'es' })
+        .allowDiskUse(true)
+        .exec();
+
+    return Product.populate(products, [
+        { path: 'marca', select: 'nombre' },
+        { path: 'categoria', select: 'nombre' },
+    ]);
+}
+
+/**
+ * Consulta reutilizable para las páginas renderizadas y el endpoint público.
+ * La vista no hace una petición HTTP a su propio dominio: ambas capas
+ * consumen esta misma operación de negocio y mantienen el contrato de datos.
+ */
+async function listPublic(options = {}) {
+    const pageRequested = parsePositiveInteger(options.page, 1);
+    const limit = Math.min(parsePositiveInteger(options.limit, 12), 48);
+    const categoryName = normalizeFilterValue(options.category);
+    const brandName = normalizeFilterValue(options.brand);
+    const search = normalizeFilterValue(options.search);
+    // Los documentos antiguos sin el campo siguen considerándose activos
+    // hasta que la migración los complete.
+    const filter = { activo: { $ne: false } };
+
+    const [category, brand] = await Promise.all([
+        categoryName
+            ? Category.findOne({
+                  nombre: , 'i'),
               })
                   .select('_id')
                   .lean()
             : null,
         brandName
             ? Brand.findOne({
-                  nombre: new RegExp('^' + escapeRegex(brandName) + '$', 'i'),
+                  nombre: new RegExp(`^${escapeRegex(brandName)}const mongoose = require('mongoose');
+const Product = require('../model/product');
+const Category = require('../model/categories');
+const Brand = require('../model/brands');
+
+const PUBLIC_FIELDS =
+    'nombre descripcion fotos marca categoria precioVenta precioVentaCents stock enPromocion fechaIngreso';
+
+class CatalogError extends Error {
+    constructor(message, status = 400) {
+        super(message);
+        this.name = 'CatalogError';
+        this.status = status;
+    }
+}
+
+function parsePositiveInteger(value, fallback) {
+    const parsed = Number.parseInt(value, 10);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function escapeRegex(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function normalizeFilterValue(value) {
+    return typeof value === 'string' ? value.trim().slice(0, 100) : '';
+}
+
+async function buildSearchFilter(value) {
+    const search = normalizeFilterValue(value);
+    if (!search) return {};
+
+    const pattern = new RegExp(escapeRegex(search), 'i');
+    const [brandIds, categoryIds] = await Promise.all([
+        Brand.find({ nombre: pattern }).distinct('_id'),
+        Category.find({ nombre: pattern }).distinct('_id'),
+    ]);
+
+    return {
+        $or: [
+            { nombre: pattern },
+            { descripcion: pattern },
+            { marca: { $in: brandIds } },
+            { categoria: { $in: categoryIds } },
+        ],
+    };
+}
+
+function emptyPage(limit) {
+    return {
+        productos: [],
+        pagination: { page: 1, limit, totalItems: 0, totalPages: 0 },
+    };
+}
+
+async function findPublicProductsByCategory(filter, page, limit) {
+    const products = await Product.aggregate([
+        { $match: filter },
+        {
+            $lookup: {
+                from: Category.collection.name,
+                localField: 'categoria',
+                foreignField: '_id',
+                as: 'categorySort',
+            },
+        },
+        {
+            $addFields: {
+                categorySortName: {
+                    $ifNull: [{ $arrayElemAt: ['$categorySort.nombre', 0] }, 'Sin categoría'],
+                },
+            },
+        },
+        { $sort: { categorySortName: 1, fechaIngreso: -1, _id: -1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+        {
+            $project: {
+                _id: 1,
+                nombre: 1,
+                descripcion: 1,
+                fotos: 1,
+                marca: 1,
+                categoria: 1,
+                precioVenta: 1,
+                precioVentaCents: 1,
+                stock: 1,
+                enPromocion: 1,
+                fechaIngreso: 1,
+            },
+        },
+    ])
+        .collation({ locale: 'es' })
+        .allowDiskUse(true)
+        .exec();
+
+    return Product.populate(products, [
+        { path: 'marca', select: 'nombre' },
+        { path: 'categoria', select: 'nombre' },
+    ]);
+}
+
+/**
+ * Consulta reutilizable para las páginas renderizadas y el endpoint público.
+ * La vista no hace una petición HTTP a su propio dominio: ambas capas
+ * consumen esta misma operación de negocio y mantienen el contrato de datos.
+ */
+async function listPublic(options = {}) {
+    const pageRequested = parsePositiveInteger(options.page, 1);
+    const limit = Math.min(parsePositiveInteger(options.limit, 12), 48);
+    const categoryName = normalizeFilterValue(options.category);
+    const brandName = normalizeFilterValue(options.brand);
+    const search = normalizeFilterValue(options.search);
+    // Los documentos antiguos sin el campo siguen considerándose activos
+    // hasta que la migración los complete.
+    const filter = { activo: { $ne: false } };
+
+    const [category, brand] = await Promise.all([
+        categoryName
+            ? Category.findOne({
+                  nombre: new RegExp(`^${escapeRegex(categoryName)}const mongoose = require('mongoose');
+const Product = require('../model/product');
+const Category = require('../model/categories');
+const Brand = require('../model/brands');
+
+const PUBLIC_FIELDS =
+    'nombre descripcion fotos marca categoria precioVenta precioVentaCents stock enPromocion fechaIngreso';
+
+class CatalogError extends Error {
+    constructor(message, status = 400) {
+        super(message);
+        this.name = 'CatalogError';
+        this.status = status;
+    }
+}
+
+function parsePositiveInteger(value, fallback) {
+    const parsed = Number.parseInt(value, 10);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function escapeRegex(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function normalizeFilterValue(value) {
+    return typeof value === 'string' ? value.trim().slice(0, 100) : '';
+}
+
+async function buildSearchFilter(value) {
+    const search = normalizeFilterValue(value);
+    if (!search) return {};
+
+    const pattern = new RegExp(escapeRegex(search), 'i');
+    const [brandIds, categoryIds] = await Promise.all([
+        Brand.find({ nombre: pattern }).distinct('_id'),
+        Category.find({ nombre: pattern }).distinct('_id'),
+    ]);
+
+    return {
+        $or: [
+            { nombre: pattern },
+            { descripcion: pattern },
+            { marca: { $in: brandIds } },
+            { categoria: { $in: categoryIds } },
+        ],
+    };
+}
+
+function emptyPage(limit) {
+    return {
+        productos: [],
+        pagination: { page: 1, limit, totalItems: 0, totalPages: 0 },
+    };
+}
+
+async function findPublicProductsByCategory(filter, page, limit) {
+    const products = await Product.aggregate([
+        { $match: filter },
+        {
+            $lookup: {
+                from: Category.collection.name,
+                localField: 'categoria',
+                foreignField: '_id',
+                as: 'categorySort',
+            },
+        },
+        {
+            $addFields: {
+                categorySortName: {
+                    $ifNull: [{ $arrayElemAt: ['$categorySort.nombre', 0] }, 'Sin categoría'],
+                },
+            },
+        },
+        { $sort: { categorySortName: 1, fechaIngreso: -1, _id: -1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+        {
+            $project: {
+                _id: 1,
+                nombre: 1,
+                descripcion: 1,
+                fotos: 1,
+                marca: 1,
+                categoria: 1,
+                precioVenta: 1,
+                precioVentaCents: 1,
+                stock: 1,
+                enPromocion: 1,
+                fechaIngreso: 1,
+            },
+        },
+    ])
+        .collation({ locale: 'es' })
+        .allowDiskUse(true)
+        .exec();
+
+    return Product.populate(products, [
+        { path: 'marca', select: 'nombre' },
+        { path: 'categoria', select: 'nombre' },
+    ]);
+}
+
+/**
+ * Consulta reutilizable para las páginas renderizadas y el endpoint público.
+ * La vista no hace una petición HTTP a su propio dominio: ambas capas
+ * consumen esta misma operación de negocio y mantienen el contrato de datos.
+ */
+async function listPublic(options = {}) {
+    const pageRequested = parsePositiveInteger(options.page, 1);
+    const limit = Math.min(parsePositiveInteger(options.limit, 12), 48);
+    const categoryName = normalizeFilterValue(options.category);
+    const brandName = normalizeFilterValue(options.brand);
+    const search = normalizeFilterValue(options.search);
+    // Los documentos antiguos sin el campo siguen considerándose activos
+    // hasta que la migración los complete.
+    const filter = { activo: { $ne: false } };
+
+    const [category, brand] = await Promise.all([
+        categoryName
+            ? Category.findOne({
+                  nombre: , 'i'),
+              })
+                  .select('_id')
+                  .lean()
+            : null,
+        brandName
+            ? Brand.findOne({
+                  nombre: , 'i'),
               })
                   .select('_id')
                   .lean()
