@@ -1,5 +1,6 @@
 const catalog = require('../../business/catalogService');
 const catalogPagination = require('../../services/catalogPagination');
+const groupProductsByCategory = require('../../pages/homeProductGroups');
 
 // Página principal
 exports.homeRoutes = async (req, res) => {
@@ -10,7 +11,7 @@ exports.homeRoutes = async (req, res) => {
         });
 
         return res.render('client/home/index', {
-            productos: data.productos,
+            productosPorCategoria: groupProductsByCategory(data.productos),
             pagination: catalogPagination.buildPagination(req, data.pagination),
         });
     } catch (error) {
