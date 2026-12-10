@@ -8,10 +8,7 @@ const test = require('node:test');
 const groupProductsByCategory = require('../server/pages/homeProductGroups');
 
 const root = path.join(__dirname, '..');
-const homeController = fs.readFileSync(
-    path.join(root, 'server/controller/pages/renderHomeRoutes.js'),
-    'utf8'
-);
+const homeController = fs.readFileSync(path.join(root, 'server/controller/pages/renderHomeRoutes.js'), 'utf8');
 const homeView = fs.readFileSync(path.join(root, 'views/client/home/index.ejs'), 'utf8');
 
 function product(id, categoryName) {
