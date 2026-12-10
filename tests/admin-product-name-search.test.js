@@ -96,3 +96,39 @@ test('cambiar disponibilidad conserva la búsqueda y la página actual', async (
 
     assert.deepEqual(redirects, [[303, '/read-producto?page=3&search=cola+1.5']]);
 });
+
+test(
+    'la búsqueda parcial encuentra coincidencias al inicio, en medio y al final del nombre',
+    { skip: process.env.COMMERCE_TEST_MONGO_URI ? false : 'Ejecuta npm run test:integration.' },
+    async (t) => {
+        const app = await require('./helpers/reviewApp').startReviewApp(process.env.COMMERCE_TEST_MONGO_URI);
+        t.after(() => app.close());
+
+        const fixtures = [
+            { nombre: 'Arroz Diana Premium', stock: 8, activo: true },
+            { nombre: 'Galletas Cola Mix', stock: 0, activo: false },
+            { nombre: 'Paquete 12 Coca', stock: 4, activo: true },
+        ];
+        await app.Product.insertMany(
+            fixtures.map((fixture) => ({
+                ...fixture,
+                descripcion: 'Producto de prueba para búsqueda parcial',
+                fotos: [],
+                marca: app.product.marca,
+                categoria: app.product.categoria,
+                precioCosto: 1000,
+                precioVenta: 1500,
+            }))
+        );
+
+        const [startMatches, middleMatches, endMatches] = await Promise.all([
+            products.searchByName({ search: 'Arroz' }),
+            products.searchByName({ search: 'Cola' }),
+            products.searchByName({ search: 'Coca' }),
+        ]);
+
+        assert.ok(startMatches.items.some((product) => product.nombre === 'Arroz Diana Premium'));
+        assert.ok(middleMatches.items.some((product) => product.nombre === 'Galletas Cola Mix'));
+        assert.ok(endMatches.items.some((product) => product.nombre === 'Paquete 12 Coca'));
+    }
+);
