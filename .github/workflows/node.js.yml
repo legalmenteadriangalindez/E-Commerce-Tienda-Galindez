@@ -28,6 +28,9 @@ jobs:
               run: npm ci
             - name: ESLint
               run: npm run lint
+            - name: Pruebas focalizadas de búsqueda administrativa
+              if: matrix.node == 22
+              run: node --test tests/admin-product-name-search.test.js
             - name: Formato Prettier
               run: npm run format:check
             - name: Pruebas unitarias y de rutas
