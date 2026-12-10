@@ -3,6 +3,7 @@ const catalog = require('../business/catalogService');
 const { BusinessError } = require('../business/errors');
 const { wrap } = require('../http/handlers');
 const { saveSession } = require('../http/session');
+const adminPagination = require('../services/adminPagination');
 exports.create = wrap(async (req, res) => {
     const product = await products.create(req.body, req.files, req.usuarioActual);
     return req.is('application/json') ? res.status(201).json(product) : res.redirect('/read-producto');
@@ -38,6 +39,17 @@ exports.deleteFromPage = async (req, res, next) => {
     }
 };
 
+function productListPath(pageValue) {
+    const pageText = String(pageValue ?? '');
+    if (!/^\d+$/.test(pageText)) return '/read-producto';
+
+    const requestedPage = Number(pageText);
+    if (!Number.isSafeInteger(requestedPage) || requestedPage < 1) return '/read-producto';
+
+    const { page } = adminPagination.requested({ page: requestedPage });
+    return `/read-producto?page=${page}`;
+}
+
 async function changeAvailabilityFromPage(req, res, next, action, successMessage, fallbackMessage) {
     try {
         await action(req.params.id);
@@ -47,7 +59,7 @@ async function changeAvailabilityFromPage(req, res, next, action, successMessage
     }
     try {
         await saveSession(req);
-        return res.redirect(303, '/read-producto');
+        return res.redirect(303, productListPath(req.body?.page));
     } catch (error) {
         return next(error);
     }
