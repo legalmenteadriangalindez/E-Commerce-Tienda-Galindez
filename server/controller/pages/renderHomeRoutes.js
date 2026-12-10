@@ -2,12 +2,14 @@ const catalog = require('../../business/catalogService');
 const catalogPagination = require('../../services/catalogPagination');
 const groupProductsByCategory = require('../../pages/homeProductGroups');
 
+const HOME_PRODUCTS_PER_PAGE = 36;
+
 // Página principal
 exports.homeRoutes = async (req, res) => {
     try {
         const data = await catalog.listPublic({
             page: req.query.page,
-            limit: catalogPagination.PRODUCTS_PER_PAGE,
+            limit: HOME_PRODUCTS_PER_PAGE,
         });
 
         return res.render('client/home/index', {
