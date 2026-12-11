@@ -11,8 +11,15 @@
     <tbody>
         <% order.productos.forEach(function(item) { %>
             <tr>
-                <td<%= isDealer ? ' data-label="Producto"' : '' %>><%= item.nombre %></td>
-                    <% if (item.varianteNombre) { %><small class="order-variant"><%= item.varianteNombre %></small><% } %>
+                <td class="order-product-cell"<%= isDealer ? ' data-label="Producto"' : '' %>>
+                    <span class="order-product-name"><%= item.nombre %></span>
+                    <% if (item.varianteNombre) { %>
+                        <small class="order-variant">
+                            <span class="order-variant__label">Variante</span>
+                            <span><%= item.varianteNombre %></span>
+                        </small>
+                    <% } %>
+                </td>
                 <td<%= isDealer ? ' data-label="Cantidad"' : '' %>><%= item.cantidad %></td>
                 <td<%= isDealer ? ' data-label="Precio"' : '' %>><%= formatCOP(item.precioUnitarioCents, item.precioUnitario) %></td>
                 <td<%= isDealer ? ' data-label="Subtotal"' : '' %>><%= formatCOP(item.subtotalCents, item.subtotal) %></td>

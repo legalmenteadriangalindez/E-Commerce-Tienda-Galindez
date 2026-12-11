@@ -1,0 +1,35 @@
+.order-product-cell {
+    min-width: 150px;
+}
+
+.order-product-name {
+    display: block;
+    font-weight: 700;
+}
+
+.order-variant {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.45rem;
+    max-width: 100%;
+    margin-top: 0.45rem;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid #d6a46b;
+    border-radius: 0.5rem;
+    background: #fff7eb;
+    color: #4a2b18;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+}
+
+.order-variant__label {
+    color: #70451f;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}

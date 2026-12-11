@@ -181,8 +181,10 @@ const resources = {
             'components/admin-mobile-table-cards.css'
         ),
     },
-    'admin/orders/detail_orders': { pageCss: css('detail_order.css', 'delivery-tracking.css', 'delivery-proof.css') },
-    'admin/orders/update_order': { pageCss: css('update_order.css') },
+    'admin/orders/detail_orders': {
+        pageCss: css('detail_order.css', 'components/order-variant.css', 'delivery-tracking.css', 'delivery-proof.css'),
+    },
+    'admin/orders/update_order': { pageCss: css('update_order.css', 'components/order-variant.css') },
     'admin/delivery/index': { pageCss: css('admin-delivery.css', 'admin-pagination.css') },
     'admin/raffle/manage': {
         pageCss: css(
@@ -265,6 +267,7 @@ const resources = {
             'dealer-incidents.css',
             'dealer_detail_order.css',
             'detail_order.css',
+            'components/order-variant.css',
             'delivery-tracking.css',
             'delivery-proof.css'
         ),
@@ -274,6 +277,7 @@ const resources = {
             'dealer-shell.css',
             'dealer-incidents.css',
             'dealer_update_orders.css',
+            'components/order-variant.css',
             'delivery-tracking.css',
             'delivery-proof.css'
         ),
