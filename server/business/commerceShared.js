@@ -44,10 +44,7 @@ function isCashOnDelivery(orderOrMethod) {
 function isWompiPayment(order) {
     const method = order?.metodoPago;
 
-    return (
-        WOMPI_METHODS.has(method) ||
-        (order?.canal === 'WOMPI' && !method)
-    );
+    return WOMPI_METHODS.has(method) || (order?.canal === 'WOMPI' && !method);
 }
 function cents(value) {
     try {
@@ -92,17 +89,19 @@ function cartLineKey(item) {
     return String(item?.productoId || item?.producto || '') + ':' + String(item?.varianteId || '');
 }
 
-function normalizedCart(cart) {
+function normalizedCart(cart, options = {}) {
     if (!Array.isArray(cart) || !cart.length || cart.length > 100) throw new CommerceError('Carrito vacío o inválido.');
     const seen = new Set();
     return cart.map((item) => {
         const productoId = String(item.productoId || item.producto || '');
         const varianteId = item.varianteId ? String(item.varianteId) : '';
+        const carritoLineaId = options.preserveCartLineIds && item.carritoLineaId ? String(item.carritoLineaId) : '';
         const cantidad = Number(item.cantidad);
         const key = cartLineKey({ productoId, varianteId });
         if (
             !isValidObjectId(productoId) ||
             (varianteId && !isValidObjectId(varianteId)) ||
+            (carritoLineaId && !isValidObjectId(carritoLineaId)) ||
             seen.has(key) ||
             !Number.isSafeInteger(cantidad) ||
             cantidad < 1 ||
@@ -111,7 +110,12 @@ function normalizedCart(cart) {
             throw new CommerceError('Producto o cantidad inválida en el carrito.');
         }
         seen.add(key);
-        return { productoId, ...(varianteId ? { varianteId } : {}), cantidad };
+        return {
+            productoId,
+            ...(varianteId ? { varianteId } : {}),
+            ...(carritoLineaId ? { carritoLineaId } : {}),
+            cantidad,
+        };
     });
 }
 function validTransactionId(id) {

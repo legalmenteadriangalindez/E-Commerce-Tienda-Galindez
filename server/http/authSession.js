@@ -1,8 +1,9 @@
 'use strict';
 
 const { permissionsForRole } = require('../config/authorization');
-const { PERMISSIONS: P } = require('../config/permissions');
+const { PERMISSIONS: P, SYSTEM_ROLES } = require('../config/permissions');
 const { DEFAULT_SESSION_MAX_AGE_MS, REMEMBERED_SESSION_MAX_AGE_MS } = require('../config/sessionPolicy');
+const persistentCart = require('../business/persistentCartService');
 
 function cartFromSession(req) {
     return Array.isArray(req.session?.cart) ? req.session.cart : [];
@@ -41,7 +42,14 @@ async function establishAuthenticatedSession(req, user, options = {}) {
     const cart = cartFromSession(req);
     await regenerate(req);
     req.session.user = sessionUser(user, options.adminMfaVerified === true);
-    req.session.cart = cart;
+    if (user.rol.nombre === SYSTEM_ROLES.CLIENT) {
+        const storedCart = await persistentCart.mergeSessionCart(user._id, cart);
+        req.session.cart = storedCart.cart;
+        req.session.cartRevision = storedCart.revision;
+        req.session.cartPersisted = true;
+    } else {
+        req.session.cart = cart;
+    }
     const rememberClient = options.rememberMe === true && user.rol.nombre === 'Cliente';
     req.session.cookie.maxAge = rememberClient ? REMEMBERED_SESSION_MAX_AGE_MS : DEFAULT_SESSION_MAX_AGE_MS;
     if (Array.isArray(options.recoveryCodes)) req.session.adminMfaRecoveryCodes = options.recoveryCodes;

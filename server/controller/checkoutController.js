@@ -21,15 +21,22 @@ exports.checkout = wrap(async (req, res) => {
     if (req.body.claveCheckout !== req.session.claveCheckout)
         throw new commerce.CommerceError('Recarga el formulario antes de pagar.', 409);
     validateWompiShippingDepartment(paymentMethod, req.body);
+    const cart = await cartSession.getCart(req);
+    const cartVersion = cartSession.persistsForUser(req) ? req.session.checkoutCartRevision : undefined;
+    if (cartSession.persistsForUser(req) && cartVersion !== req.session.cartRevision) {
+        throw new commerce.CommerceError('El carrito cambió desde otro dispositivo. Revísalo antes de pagar.', 409);
+    }
     const order = await commerce.createOrder({
         userId: req.session.user._id,
-        cart: req.session.cart,
+        cart,
         body: req.body,
         key: req.body.claveCheckout,
         channel: commerce.WOMPI_METHODS.has(paymentMethod) ? 'WOMPI' : 'WEB',
+        cartVersion,
     });
     if (paymentMethod === commerce.PAYMENT_METHODS.CASH_ON_DELIVERY) {
         req.session.cart = [];
+        delete req.session.cartRevision;
         delete req.session.claveCheckout;
         await cartSession.saveSession(req);
         return res.redirect(303, '/venta-finalizada/' + order._id);

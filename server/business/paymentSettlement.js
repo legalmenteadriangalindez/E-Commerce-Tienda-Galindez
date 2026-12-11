@@ -7,6 +7,7 @@ const delivery = require('./deliveryService');
 const inventory = require('./inventoryService');
 const persistence = require('./paymentPersistence');
 const validation = require('./paymentValidation');
+const cartRepository = require('./cartRepository');
 const { CommerceError } = require('./commerceShared');
 
 const WOMPI_RETRY_WINDOW_MS = 3 * 60 * 1000;
@@ -98,6 +99,7 @@ async function applyTransaction(transaction) {
                     actorName: 'Wompi',
                     reason: 'Pago aprobado y venta confirmada por Wompi',
                 });
+                await cartRepository.consumeOrderItems(order.usuario, order.productos, session);
             }
             await raffle.recordEligibleOrder(order, session);
             delivery.trackState(order, order.estado);

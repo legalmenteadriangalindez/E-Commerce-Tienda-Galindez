@@ -1,4 +1,5 @@
 <aside class="summary-section">
+  <% const cartHasUnavailable = productosCarrito.some((producto) => producto.disponible === false); %>
   <div class="summary-card">
     <h2 class="summary-text">Resumen</h2>
     <div class="divider"></div>
@@ -38,7 +39,7 @@
       type="submit"
       form="cartForm"
       class="pay-btn"
-      <%= productosCarrito.length === 0 ? 'disabled' : '' %>
+      <%= productosCarrito.length === 0 || cartHasUnavailable ? 'disabled' : '' %>
     >
       <i class="fas fa-lock"></i>
       Proceder al pago

@@ -7,6 +7,7 @@ const search = require('./adminSalesSearch');
 const { validId, BusinessError } = require('./errors');
 const commerce = require('./commerceShared');
 const inventory = require('./inventoryService');
+const cartRepository = require('./cartRepository');
 const payments = require('./paymentService');
 const raffle = require('./raffleService');
 const delivery = require('./deliveryService');
@@ -60,20 +61,10 @@ function attachDeliveryProof(order, state, dealer, actorId, proofPhoto) {
     const fotoUrl = proofPhoto?.url;
     const parsedId = media.idFromUrl(fotoUrl);
 
-    const expectedUrl = mediaId
-        ? `/private-media/delivery-proof/${mediaId}.webp`
-        : '';
+    const expectedUrl = mediaId ? `/private-media/delivery-proof/${mediaId}.webp` : '';
 
-    if (
-        !mediaId ||
-        !parsedId ||
-        String(parsedId) !== String(mediaId) ||
-        fotoUrl !== expectedUrl
-    ) {
-        throw new commerce.CommerceError(
-            'Debes adjuntar una foto como comprobante antes de marcar la entrega.',
-            400
-        );
+    if (!mediaId || !parsedId || String(parsedId) !== String(mediaId) || fotoUrl !== expectedUrl) {
+        throw new commerce.CommerceError('Debes adjuntar una foto como comprobante antes de marcar la entrega.', 400);
     }
 
     order.comprobanteEntrega = {
@@ -252,6 +243,7 @@ async function changeState(id, state, actorId, dealer = false, note = '', cashCo
         delivery.trackState(order, state, actorId, note);
         await notifications.queueStatus(order, session);
         await order.save({ session });
+        if (payingAtDelivery) await cartRepository.consumeOrderItems(order.usuario, order.productos, session);
         return order;
     });
 }
@@ -299,6 +291,7 @@ async function confirmCash(id, adminId) {
         delivery.trackState(order, order.estado, adminId);
         await notifications.queueStatus(order, session);
         await order.save({ session });
+        await cartRepository.consumeOrderItems(order.usuario, order.productos, session);
         return order;
     });
 }

@@ -34,6 +34,9 @@
           <h3><%= producto.nombre %></h3>
           <p class="category"><%= producto.categoria || 'Sin categoría' %></p>
           <% if (producto.varianteNombre) { %><p class="cart-variant-name"><%= producto.varianteNombre %></p><% } %>
+          <% if (producto.disponible === false) { %>
+            <p class="cart-unavailable" role="status">No disponible en este momento. Retíralo para continuar.</p>
+          <% } %>
         </div>
 
         <input type="hidden" name="productos[<%= index %>][varianteId]" value="<%= producto.varianteId || '' %>">

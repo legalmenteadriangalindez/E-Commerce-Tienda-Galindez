@@ -101,6 +101,7 @@ const orderSchema = new mongoose.Schema(
         },
 
         claveCheckout: String,
+        versionCarrito: { type: Number, min: 0 },
         canal: { type: String, enum: ['WOMPI', 'CAJA', 'WEB'] },
         // El canal indica de dónde nació la orden; este campo conserva el
         // medio elegido y permite distinguir caja de contra entrega.
@@ -178,6 +179,7 @@ const orderSchema = new mongoose.Schema(
 
                 varianteId: mongoose.Schema.Types.ObjectId,
                 varianteNombre: String,
+                carritoLineaId: mongoose.Schema.Types.ObjectId,
                 opciones: {
                     type: [
                         new mongoose.Schema(

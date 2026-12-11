@@ -6,6 +6,7 @@ const persistence = require('./paymentPersistence');
 const validation = require('./paymentValidation');
 const { CommerceError, isWompiPayment } = require('./commerceShared');
 const raffle = require('./raffleService');
+const cartRepository = require('./cartRepository');
 
 async function resolveOrder(id, action, note, receipt, adminId, restock = false, paymentProof = null) {
     validation.objectId(id, 'Pedido inválido.');
@@ -35,15 +36,16 @@ async function resolveOrder(id, action, note, receipt, adminId, restock = false,
             order.inventario = 'CONFIRMADO';
             order.estado = 'PAGADA';
             order.incidenciaPago = '';
-            
+
             await inventory.recordSale(order, session, {
                 actorId: adminId,
                 reason: `Venta confirmada tras recuperar inventario: ${motivo}`,
             });
-            
+            await cartRepository.consumeOrderItems(order.usuario, order.productos, session);
+
             // El pedido ya tiene pago e inventario confirmados.
             await raffle.recordEligibleOrder(order, session);
-            
+
             delivery.trackState(order, order.estado, adminId);
             await notifications.queueStatus(order, session);
         } else if (action === 'DEVOLUCION') {

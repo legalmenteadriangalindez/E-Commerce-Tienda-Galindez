@@ -8,6 +8,7 @@ const storeSettings = require('./storeSettingsService');
 const inventory = require('./inventoryService');
 const money = require('../services/money');
 const productVariants = require('./productVariants');
+const cartRepository = require('./cartRepository');
 const {
     CommerceError,
     PAYMENT_METHODS,
@@ -62,7 +63,7 @@ function totals(subtotalCents, policy = shippingPolicy()) {
 
 async function quote(cart, session) {
     const policy = await storeSettings.getShippingPolicy();
-    const items = normalizedCart(cart);
+    const items = normalizedCart(cart, { preserveCartLineIds: true });
     const productIds = [...new Set(items.map((item) => item.productoId))];
     const products = await Product.find({ _id: { $in: productIds } })
         .select(
@@ -99,6 +100,7 @@ async function quote(cart, session) {
                       opciones: variant.opciones,
                   }
                 : {}),
+            ...(item.carritoLineaId ? { carritoLineaId: item.carritoLineaId } : {}),
             cantidad: item.cantidad,
             precioUnitarioCents: price,
             precioCostoUnitarioCents: cost,
@@ -112,7 +114,7 @@ async function quote(cart, session) {
     }
     return { productos, ...totals(subtotal, policy) };
 }
-async function createOrder({ userId, cart, body, key, channel = 'WOMPI' }) {
+async function createOrder({ userId, cart, body, key, channel = 'WOMPI', cartVersion }) {
     if (typeof key !== 'string' || !/^[\da-f-]{36}$/i.test(key))
         throw new CommerceError('Recarga el formulario antes de confirmar.');
     const paymentMethod = normalizePaymentMethod(body?.metodoPago, channel);
@@ -131,6 +133,12 @@ async function createOrder({ userId, cart, body, key, channel = 'WOMPI' }) {
             if (prior) {
                 order = prior;
                 return;
+            }
+            if (Number.isSafeInteger(cartVersion)) {
+                const persistedCart = await cartRepository.findByUser(userId, session);
+                if (!persistedCart || Number(persistedCart.revision || 0) !== cartVersion) {
+                    throw new CommerceError('El carrito cambió desde otro dispositivo. Revísalo antes de pagar.', 409);
+                }
             }
             // Una reserva abierta por cliente evita dobles cobros desde pestañas distintas.
             if (
@@ -153,6 +161,7 @@ async function createOrder({ userId, cart, body, key, channel = 'WOMPI' }) {
                         ...priced,
                         usuario: userId,
                         claveCheckout,
+                        ...(Number.isSafeInteger(cartVersion) ? { versionCarrito: cartVersion } : {}),
                         canal: effectiveChannel,
                         metodoPago: paymentMethod,
                         numeroOrden: `ORD-${crypto.randomUUID()}`,
@@ -172,6 +181,9 @@ async function createOrder({ userId, cart, body, key, channel = 'WOMPI' }) {
             });
             delivery.trackState(order, 'PENDIENTE', userId);
             await order.save({ session });
+            if (isCashOnDelivery(paymentMethod) && Number.isSafeInteger(cartVersion)) {
+                await cartRepository.consumeOrderItems(userId, order.productos, session);
+            }
             await notifications.queueOrderReceived(order, session);
         });
     } catch (error) {

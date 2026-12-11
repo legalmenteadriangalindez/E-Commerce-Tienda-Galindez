@@ -9,14 +9,11 @@ exports.add_to_carrito = wrap(async (req, res) => {
     if (!commerce.isValidObjectId(productoId) || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 999) {
         throw new commerce.CommerceError('Producto o cantidad inválida.');
     }
-    const cart = req.session.cart || [];
-    req.session.cart = await cartService.addProduct(cart, productoId, cantidad, varianteId);
-    cartSession.invalidateCheckoutKeys(req);
-    await cartSession.saveSession(req);
+    await cartSession.addProduct(req, productoId, cantidad, varianteId);
     res.json({ success: true, message: 'Se agregó el producto al carrito', cart: req.session.cart });
 });
 exports.get_carrito = wrap(async (req, res) => {
-    const cart = req.session.cart || [];
+    const cart = await cartSession.getCart(req);
     const subtotalCents = cartService.subtotalCents(cart);
     const shippingPolicy = await commerce.loadShippingPolicy();
     const quote = commerce.totals(subtotalCents, shippingPolicy);
@@ -24,13 +21,7 @@ exports.get_carrito = wrap(async (req, res) => {
 });
 exports.remove_from_carrito = wrap(async (req, res) => {
     if (!commerce.isValidObjectId(req.body.productoId)) throw new commerce.CommerceError('Producto inválido.');
-    req.session.cart = (req.session.cart || []).filter(
-        (item) =>
-            item.productoId !== req.body.productoId ||
-            (req.body.varianteId ? item.varianteId !== req.body.varianteId : false)
-    );
-    cartSession.invalidateCheckoutKeys(req);
-    await cartSession.saveSession(req);
+    await cartSession.removeProduct(req, req.body.productoId, req.body.varianteId);
     const subtotalCents = cartService.subtotalCents(req.session.cart);
     res.json({
         success: true,

@@ -3,11 +3,12 @@ const checkout = require('../../business/checkoutService');
 const orders = require('../../business/orderService');
 const { wrap } = require('../../http/handlers');
 const { saveSession } = require('../../http/session');
+const cartSession = require('../cartSession');
 
 exports.checkout = (admin) =>
     wrap(async (req, res) => {
         const keyName = admin ? 'claveIdempotenciaCaja' : 'claveCheckout';
-        const cart = req.session.cart || [];
+        const cart = await cartSession.getCart(req);
         if (!cart.length) return res.redirect('/view_cart');
         const checkoutPrefixes = admin ? ['CAJA', 'WEB'] : ['WOMPI', 'WEB'];
         const prior = req.session[keyName]
@@ -26,6 +27,8 @@ exports.checkout = (admin) =>
         }
         if (prior) delete req.session[keyName];
         req.session[keyName] ||= crypto.randomUUID();
+        if (cartSession.persistsForUser(req)) req.session.checkoutCartRevision = req.session.cartRevision;
+        else delete req.session.checkoutCartRevision;
         const priced = await checkout.quote(cart);
         const shipping = checkout.shippingPolicy();
         await saveSession(req);

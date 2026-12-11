@@ -4,11 +4,12 @@ const catalog = require('../../business/catalogService');
 const orders = require('../../business/orderService');
 const storeSettings = require('../../business/storeSettingsService');
 const money = require('../../services/money');
+const cartSession = require('../cartSession');
 
 // RENDER CART
 exports.car = async (req, res) => {
     try {
-        const cart = req.session.cart || [];
+        const cart = await cartSession.getCart(req);
         const productSearch =
             typeof req.query.productSearch === 'string' ? req.query.productSearch.trim().slice(0, 100) : '';
         const subtotalCents = cart.reduce(
