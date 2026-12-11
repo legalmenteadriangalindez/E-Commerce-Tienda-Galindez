@@ -68,6 +68,51 @@ var schema = new mongoose.Schema({
         },
     },
 
+    variantesActivas: {
+        type: Boolean,
+        default: false,
+    },
+
+    // Las definiciones y sus combinaciones son propias del producto. Se
+    // guardan embebidas para no cambiar las colecciones ni los IDs existentes.
+    atributos: {
+        type: [
+            new mongoose.Schema(
+                {
+                    nombre: { type: String, required: true, trim: true, maxlength: 60 },
+                    opciones: { type: [String], required: true },
+                },
+                { _id: false }
+            ),
+        ],
+        default: undefined,
+    },
+
+    variantes: {
+        type: [
+            new mongoose.Schema({
+                nombre: { type: String, required: true, trim: true, maxlength: 500 },
+                opciones: {
+                    type: [
+                        new mongoose.Schema(
+                            {
+                                atributo: { type: String, required: true, trim: true, maxlength: 60 },
+                                valor: { type: String, required: true, trim: true, maxlength: 60 },
+                            },
+                            { _id: false }
+                        ),
+                    ],
+                    required: true,
+                },
+                precioVentaCents: integerCentsPath(),
+                precioCostoCents: integerCentsPath(),
+                sku: { type: String, trim: true, maxlength: 80, default: '' },
+                disponible: { type: Boolean, default: true },
+                activo: { type: Boolean, default: true },
+            }),
+        ],
+        default: undefined,
+    },
     enPromocion: {
         type: Boolean,
         default: false,

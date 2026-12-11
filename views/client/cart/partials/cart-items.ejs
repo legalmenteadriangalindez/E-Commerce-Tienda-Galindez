@@ -33,8 +33,10 @@
         <div class="product-info">
           <h3><%= producto.nombre %></h3>
           <p class="category"><%= producto.categoria || 'Sin categoría' %></p>
+          <% if (producto.varianteNombre) { %><p class="cart-variant-name"><%= producto.varianteNombre %></p><% } %>
         </div>
 
+        <input type="hidden" name="productos[<%= index %>][varianteId]" value="<%= producto.varianteId || '' %>">
         <input
           type="hidden"
           name="productos[<%= index %>][productoId]"

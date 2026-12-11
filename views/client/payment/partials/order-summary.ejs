@@ -15,6 +15,7 @@
                 <div class="item-icon"><i class="fas fa-box"></i></div>
                 <div class="item-details">
                     <div class="item-title"><%= item.nombre %></div>
+                    <% if (item.varianteNombre) { %><div class="item-variant"><%= item.varianteNombre %></div><% } %>
                     <div class="item-price"><%= formatCOP(item.precioUnitarioCents, item.precio) %></div>
                     <div class="item-quantity">Cantidad: <%= item.cantidad %></div>
                 </div>

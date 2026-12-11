@@ -73,7 +73,12 @@ test('producto: conflicto de stock no sobrescribe ventas concurrentes y limpia l
         products.update(id, { ...editableInput, stockOriginal: '8' }, { nuevasFotos: [{ url: 'new.webp' }] }),
         (error) => error.status === 409
     );
-    assert.deepEqual(filter, { _id: id, stock: 8, fotos: ['old.webp'] });
+    assert.deepEqual(filter, {
+        _id: id,
+        stock: 8,
+        fotos: ['old.webp'],
+        $or: [{ __v: { $exists: false } }, { __v: 0 }],
+    });
     assert.deepEqual(
         cleanup.mock.calls.map((call) => call.arguments),
         [['new.webp']]

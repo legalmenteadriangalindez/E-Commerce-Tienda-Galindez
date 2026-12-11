@@ -6,6 +6,7 @@ const objectId = z
     .string()
     .trim()
     .regex(/^[a-f\d]{24}$/i, 'Debe ser un identificador válido.');
+const optionalObjectId = z.preprocess((value) => (value === '' ? undefined : value), objectId.optional());
 const text = (max = 200) => z.string().trim().max(max);
 const optionalText = (max = 200) => text(max).optional();
 
@@ -106,6 +107,8 @@ const product = passthrough({
     stock: z.coerce.number().int().min(0).max(100000000).optional(),
     stockMinimo: z.coerce.number().int().min(0).max(100000000).optional(),
     enPromocion: checkboxBoolean,
+    variantesActivas: checkboxBoolean,
+    variantesConfig: z.union([z.string().max(100000), z.record(z.string(), z.unknown())]).optional(),
     motivoStockInicial: optionalText(500),
     categoria: z.union([objectId, z.literal('')]).optional(),
     marca: z.union([objectId, z.literal('')]).optional(),
@@ -193,14 +196,16 @@ const adminReview = passthrough({
 });
 const cartAdd = passthrough({
     productoId: objectId,
+    varianteId: optionalObjectId,
     cantidad: z.coerce.number().int().min(1).max(999),
 });
-const cartRemove = passthrough({ productoId: objectId });
+const cartRemove = passthrough({ productoId: objectId, varianteId: optionalObjectId });
 const paymentPoint = passthrough({
     productos: z
         .array(
             passthrough({
                 productoId: objectId,
+                varianteId: optionalObjectId,
                 cantidad: z.coerce.number().int().min(1).max(999),
             })
         )

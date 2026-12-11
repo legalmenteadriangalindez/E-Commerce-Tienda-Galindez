@@ -39,7 +39,7 @@
   <%- include('../../include/_deliveryTimeline', { order, visibleOnly: true, showActor: false }) %>
   <article class="commerce-card">
     <h2>Resumen</h2>
-    <% order.productos.forEach(item => { %><p><%= item.nombre %> × <%= item.cantidad %> — <%= formatCOP(item.subtotalCents, item.subtotal) %></p><% }) %>
+    <% order.productos.forEach(item => { %><p><%= item.nombre %><% if (item.varianteNombre) { %> · <%= item.varianteNombre %><% } %> × <%= item.cantidad %> — <%= formatCOP(item.subtotalCents, item.subtotal) %></p><% }) %>
     <p>Envío: <%= formatCOP(order.costoEnvioCents, order.costoEnvio) %></p>
     <p><strong>Total: <%= formatCOP(order.totalCents, order.total) %></strong></p>
     <p>Entrega: <%= order.direccionEnvio?.direccion || '' %>, <%= order.direccionEnvio?.ciudad || '' %></p>

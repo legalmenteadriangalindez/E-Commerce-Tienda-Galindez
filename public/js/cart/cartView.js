@@ -13,6 +13,10 @@
     const freeShippingFromCents = Number(cartRoot?.dataset.freeShippingFromCents || 0);
     let saving = false;
 
+    function lineKey(item) {
+        return String(item?.productoId || '') + ':' + String(item?.varianteId || '');
+    }
+
     function formatCents(value) {
         return currency.format(Math.max(0, Math.round(value)) / 100);
     }
@@ -77,17 +81,23 @@
     }
 
     function cartPayload() {
-        return [...document.querySelectorAll('.product-card')].map((card) => ({
-            productoId: card.querySelector('input[name$="[productoId]"]')?.value,
-            cantidad: Number(card.querySelector('.quantity-input')?.value || 1),
-        }));
+        return [...document.querySelectorAll('.product-card')].map((card) => {
+            const varianteId = card.querySelector('input[name$="[varianteId]"]')?.value;
+            return {
+                productoId: card.querySelector('input[name$="[productoId]"]')?.value,
+                ...(varianteId ? { varianteId } : {}),
+                cantidad: Number(card.querySelector('.quantity-input')?.value || 1),
+            };
+        });
     }
 
     function reindexForm() {
         document.querySelectorAll('.product-card').forEach((card, index) => {
             const productId = card.querySelector('input[name$="[productoId]"]');
+            const variantId = card.querySelector('input[name$="[varianteId]"]');
             const quantity = card.querySelector('.quantity-input');
             if (productId) productId.name = 'productos[' + index + '][productoId]';
+            if (variantId) variantId.name = 'productos[' + index + '][varianteId]';
             if (quantity) quantity.name = 'productos[' + index + '][cantidad]';
         });
     }
@@ -112,10 +122,14 @@
 
     function applyServerCart(data) {
         const serverCart = Array.isArray(data.cart) ? data.cart : [];
-        const byId = new Map(serverCart.map((item) => [String(item.productoId), item]));
+        const byId = new Map(serverCart.map((item) => [lineKey(item), item]));
         document.querySelectorAll('.product-card').forEach((card) => {
-            const id = card.querySelector('input[name$="[productoId]"]')?.value;
-            const item = byId.get(String(id));
+            const item = byId.get(
+                lineKey({
+                    productoId: card.querySelector('input[name$="[productoId]"]')?.value,
+                    varianteId: card.querySelector('input[name$="[varianteId]"]')?.value,
+                })
+            );
             if (!item) {
                 card.remove();
                 return;

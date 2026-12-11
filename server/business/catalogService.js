@@ -2,9 +2,11 @@ const mongoose = require('mongoose');
 const Product = require('../model/product');
 const Category = require('../model/categories');
 const Brand = require('../model/brands');
+const productVariants = require('./productVariants');
 
 const PUBLIC_FIELDS =
-    'nombre descripcion fotos marca categoria precioVenta precioVentaCents stock enPromocion fechaIngreso';
+    'nombre descripcion fotos marca categoria precioVenta precioVentaCents stock enPromocion fechaIngreso variantesActivas';
+const PUBLIC_DETAIL_FIELDS = PUBLIC_FIELDS + ' atributos variantes';
 
 class CatalogError extends Error {
     constructor(message, status = 400) {
@@ -88,6 +90,7 @@ async function findPublicProductsByCategory(filter, page, limit) {
                 stock: 1,
                 enPromocion: 1,
                 fechaIngreso: 1,
+                variantesActivas: 1,
             },
         },
     ])
@@ -142,8 +145,15 @@ async function listPublic(options = {}) {
     if (search) Object.assign(filter, await buildSearchFilter(search));
     if (options.available === true || options.available === 'true') {
         filter.stock = { $gt: 0 };
+        filter.$and = [
+            {
+                $or: [
+                    { variantesActivas: { $ne: true } },
+                    { variantes: { $elemMatch: { activo: { $ne: false }, disponible: { $ne: false } } } },
+                ],
+            },
+        ];
     }
-
     if (options.stockMin !== undefined && options.stockMin !== '') {
         const stockMin = Number(options.stockMin);
         if (!Number.isFinite(stockMin) || stockMin < 0) {
@@ -179,7 +189,20 @@ async function searchSuggestions(value, limit = 6) {
 
     const filter = await buildSearchFilter(search);
     const safeLimit = Math.max(1, Math.min(Number.parseInt(limit, 10) || 6, 10));
-    const products = await Product.find({ stock: { $gt: 0 }, activo: { $ne: false }, ...filter })
+    const products = await Product.find({
+        stock: { $gt: 0 },
+        activo: { $ne: false },
+        ...filter,
+        $and: [
+            ...(filter.$and || []),
+            {
+                $or: [
+                    { variantesActivas: { $ne: true } },
+                    { variantes: { $elemMatch: { activo: { $ne: false }, disponible: { $ne: false } } } },
+                ],
+            },
+        ],
+    })
         .select('nombre')
         .sort({ fechaIngreso: -1, _id: -1 })
         .limit(safeLimit)
@@ -200,13 +223,14 @@ async function listAllPublic() {
 
 async function findPublicOne(id) {
     if (!mongoose.Types.ObjectId.isValid(id)) return null;
-    return Product.findOne({ _id: id, activo: { $ne: false } })
-        .select(PUBLIC_FIELDS)
+    const product = await Product.findOne({ _id: id, activo: { $ne: false } })
+        .select(PUBLIC_DETAIL_FIELDS)
         .populate('marca', 'nombre')
         .populate('categoria', 'nombre')
         .lean();
+    if (!product || product.variantesActivas !== true) return product;
+    return { ...product, variantes: productVariants.publicVariants(product) };
 }
-
 async function listClothes() {
     return Product.find({ activo: { $ne: false } })
         .select(PUBLIC_FIELDS)
@@ -217,7 +241,6 @@ async function listClothes() {
         .lean()
         .then((products) => products.filter((product) => product.categoria !== null));
 }
-
 module.exports = {
     CatalogError,
     PUBLIC_FIELDS,

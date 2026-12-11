@@ -88,20 +88,32 @@ function customerData(body) {
     };
 }
 
+function cartLineKey(item) {
+    return String(item?.productoId || item?.producto || '') + ':' + String(item?.varianteId || '');
+}
+
 function normalizedCart(cart) {
     if (!Array.isArray(cart) || !cart.length || cart.length > 100) throw new CommerceError('Carrito vacío o inválido.');
     const seen = new Set();
     return cart.map((item) => {
-        const id = String(item.productoId || item.producto || '');
+        const productoId = String(item.productoId || item.producto || '');
+        const varianteId = item.varianteId ? String(item.varianteId) : '';
         const cantidad = Number(item.cantidad);
-        if (!isValidObjectId(id) || seen.has(id) || !Number.isSafeInteger(cantidad) || cantidad < 1 || cantidad > 999) {
+        const key = cartLineKey({ productoId, varianteId });
+        if (
+            !isValidObjectId(productoId) ||
+            (varianteId && !isValidObjectId(varianteId)) ||
+            seen.has(key) ||
+            !Number.isSafeInteger(cantidad) ||
+            cantidad < 1 ||
+            cantidad > 999
+        ) {
             throw new CommerceError('Producto o cantidad inválida en el carrito.');
         }
-        seen.add(id);
-        return { productoId: id, cantidad };
+        seen.add(key);
+        return { productoId, ...(varianteId ? { varianteId } : {}), cantidad };
     });
 }
-
 function validTransactionId(id) {
     return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,150}$/.test(id);
 }
@@ -118,6 +130,7 @@ module.exports = {
     textField,
     customerData,
     normalizedCart,
+    cartLineKey,
     isValidObjectId,
     validTransactionId,
 };

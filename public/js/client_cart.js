@@ -21,11 +21,14 @@
         }
     }
 
-    async function syncCart(action, productoId) {
+    async function syncCart(action, productoId, varianteId) {
         action = action || 'update';
         productoId = productoId || '';
         if (view.isSaving()) return;
-        const body = action === 'remove' ? { productoId } : { productos: view.cartPayload() };
+        const body =
+            action === 'remove'
+                ? { productoId, ...(varianteId ? { varianteId } : {}) }
+                : { productos: view.cartPayload() };
         if (action !== 'remove' && !body.productos.length) return;
         view.setBusy(true);
         view.setStatus('Guardando cambios…');
@@ -78,8 +81,9 @@
         if (action === 'decrease') input.value = Math.max(1, Number(input.value || 1) - 1);
         if (action === 'remove') {
             const productId = card.querySelector('input[name$="[productoId]"]')?.value;
+            const variantId = card.querySelector('input[name$="[varianteId]"]')?.value;
             if (productId && window.confirm('¿Quieres quitar este producto de tu despensa?')) {
-                syncCart('remove', productId);
+                syncCart('remove', productId, variantId);
             }
             return;
         }

@@ -14,6 +14,7 @@ const { BusinessError, validId } = require('./errors');
 const { uploadedFiles, discardUploads, updatedPhotos } = require('./productMedia');
 const inventory = require('./inventoryService');
 const { productFields } = require('./productInput');
+const productVariants = require('./productVariants');
 
 async function create(body, files = [], actor) {
     let committed = false;
@@ -73,9 +74,13 @@ async function update(id, body, files = {}) {
         ) {
             throw new BusinessError('Falta el stock original o no es válido.');
         }
+        const versionFilter =
+            product.__v === undefined
+                ? { $or: [{ __v: { $exists: false } }, { __v: 0 }] }
+                : { __v: Number(product.__v) };
         const updated = await Product.findOneAndUpdate(
-            { _id: id, stock: stockOriginal, fotos: original },
-            { $set: { ...fields, fotos } },
+            { _id: id, stock: stockOriginal, fotos: original, ...versionFilter },
+            { $set: { ...fields, fotos }, $inc: { __v: 1 } },
             { returnDocument: 'after', runValidators: true }
         );
         if (!updated)
@@ -183,17 +188,25 @@ async function search(value) {
         nombre: { $regex: text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' },
         stock: { $gt: 0 },
         activo: { $ne: false },
+        $or: [
+            { variantesActivas: { $ne: true } },
+            { variantes: { $elemMatch: { activo: { $ne: false }, disponible: { $ne: false } } } },
+        ],
     })
-        .select('nombre precioVenta precioVentaCents stock fotos')
+        .select('nombre precioVenta precioVentaCents stock fotos variantesActivas variantes atributos')
         .limit(10)
         .lean();
     return products.map((product) => ({
         ...product,
         precioCents: money.readCents(product.precioVentaCents, product.precioVenta),
         precio: money.display(product.precioVentaCents, product.precioVenta),
+        variantesActivas: product.variantesActivas === true,
+        variantes:
+            product.variantesActivas === true
+                ? productVariants.publicVariants(product).filter((variant) => variant.disponible)
+                : [],
     }));
 }
-
 async function stockAlerts(query = {}) {
     const { page, limit } = pagination.requested(query, 10);
     const filter = {

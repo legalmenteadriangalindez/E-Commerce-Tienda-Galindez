@@ -1,5 +1,12 @@
-<div class="product-info">
-
+<div
+  class="product-info"
+  <% if (product.variantesActivas) { %>
+    data-product-variant-config
+    data-product-variants="<%= JSON.stringify(product.variantes || []) %>"
+    data-product-stock="<%= product.stock || 0 %>"
+    data-base-price-cents="<%= product.precioVentaCents ?? Math.round(Number(product.precioVenta || 0) * 100) %>"
+  <% } %>
+>
     <h2><%= product.nombre %></h2>
 
     <p class="text-muted">
@@ -10,7 +17,24 @@
         Categoría: <strong><%= product.categoria?.nombre || 'N/A' %></strong>
     </p>
 
-    <h3 class="product-price"><%= formatCOP(product.precioVentaCents, product.precioVenta) %></h3>
+    <% if (product.variantesActivas) { %>
+      <div class="product-variant-controls">
+        <% (product.atributos || []).forEach((attribute, index) => { %>
+          <label for="product-variant-<%= index %>">
+            <%= attribute.nombre %>
+            <select id="product-variant-<%= index %>" data-variant-attribute="<%= attribute.nombre %>">
+              <% (attribute.opciones || []).forEach((option) => { %>
+                <option value="<%= option %>"><%= option %></option>
+              <% }) %>
+            </select>
+          </label>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <h3 class="product-price" <%= product.variantesActivas ? 'data-product-price' : '' %>>
+      <%= formatCOP(product.precioVentaCents, product.precioVenta) %>
+    </h3>
 
     <p>
         <%= product.descripcion || 'Sin descripción disponible' %>
@@ -18,18 +42,20 @@
 
     <ul class="list-group mb-3">
         <li class="list-group-item">
-            Stock disponible: <strong><%= product.stock %></strong>
+            <% if (product.variantesActivas) { %>
+              <span data-product-variant-status role="status" aria-live="polite"></span>
+            <% } else { %>
+              Stock disponible: <strong><%= product.stock %></strong>
+            <% } %>
         </li>
     </ul>
 
     <div class="mt-3">
-
      <button
          class="btn-primary-action add-to-cart-btn"
-         data-id="<%= product._id %>">
+         data-id="<%= product._id %>"
+         <%= product.variantesActivas ? 'disabled' : '' %>>
          🛒 Agregar
      </button>
-
     </div>
-
 </div>

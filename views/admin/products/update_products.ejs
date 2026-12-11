@@ -148,6 +148,8 @@
 
       </div>
 
+      <%- include("./partials/variant-fields", { variantsActive: producto.variantesActivas === true, variantAttributes: producto.atributos || [], variants: producto.variantes || [] }) %>
+
       <div class="image-section">
 
         <h2>Imágenes actuales</h2>

@@ -144,6 +144,7 @@
                         <div class="item-details">
 
                             <div class="item-title">
+                                <% if (item.varianteNombre) { %><div class="item-variant"><%= item.varianteNombre %></div><% } %>
                                 <%= item.nombre %>
                             </div>
 

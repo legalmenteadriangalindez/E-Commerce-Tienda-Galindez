@@ -43,7 +43,9 @@ function snapshotOrder(order) {
                   const precioUnitarioCents = moneyService.readCents(item.precioUnitarioCents, item.precioUnitario);
                   const itemSubtotalCents = moneyService.readCents(item.subtotalCents, item.subtotal);
                   return {
-                      nombre: text(item.nombre, 'Producto'),
+                      nombre:
+                          text(item.nombre, 'Producto') +
+                          (item.varianteNombre ? ' · ' + text(item.varianteNombre) : ''),
                       cantidad: Number.isSafeInteger(Number(item.cantidad)) ? Number(item.cantidad) : 0,
                       precioUnitarioCents,
                       subtotalCents: itemSubtotalCents,

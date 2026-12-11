@@ -4,6 +4,7 @@ const Provider = require('../model/provider');
 const money = require('../services/money');
 const { BusinessError, validId, parse } = require('./errors');
 const { product: schema } = require('../validation/schemas');
+const productVariants = require('./productVariants');
 
 function priceCents(value) {
     const input = String(value).trim();
@@ -89,6 +90,7 @@ async function productFields(input, current = {}) {
     const enPromocion = body.enPromocion === undefined ? Boolean(current.enPromocion) : body.enPromocion;
     const { precioCostoCents, precioVentaCents } = resolvePrices(body, current);
     const relations = resolveRelationIds(body, current);
+    const variants = productVariants.normalizeConfiguration(body, current, { precioVentaCents, precioCostoCents });
     await validateRelations(relations, current);
     return {
         nombre,
@@ -103,6 +105,7 @@ async function productFields(input, current = {}) {
         categoria: relations.categoria,
         marca: relations.marca,
         proveedor: relations.proveedor || null,
+        ...variants,
     };
 }
 

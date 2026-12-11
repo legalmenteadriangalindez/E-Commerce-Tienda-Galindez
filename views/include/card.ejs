@@ -26,11 +26,15 @@
             Ver Detalles
         </a>
 
-        <button
-            class="btn-primary-action add-to-cart-btn"
-            data-id="<%= p._id %>"
-        >
-            🛒 Agregar
-        </button>
+        <% if (p.variantesActivas) { %>
+            <a href="/Detalles/<%= p._id %>" class="btn-primary-action">Elegir opciones</a>
+        <% } else { %>
+            <button
+                class="btn-primary-action add-to-cart-btn"
+                data-id="<%= p._id %>"
+            >
+                🛒 Agregar
+            </button>
+        <% } %>
     </div>
 </div>

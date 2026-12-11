@@ -58,6 +58,9 @@ if (existing) {
         order.productos.map((item) => ({
             venta: sale._id,
             producto: item.producto,
+            varianteId: item.varianteId,
+            varianteNombre: item.varianteNombre,
+            opciones: item.opciones,
             cantidad: item.cantidad,
             precioUnitarioCents: money.readCents(item.precioUnitarioCents, item.precioUnitario),
             precioCostoUnitarioCents: money.readCents(item.precioCostoUnitarioCents, item.precioCostoUnitario),

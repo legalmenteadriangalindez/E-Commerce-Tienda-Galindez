@@ -60,6 +60,7 @@ const resources = {
     },
     'client/products/product_detail': {
         pageCss: css(
+            'pages/product-variants.css',
             'carousel.css',
             'components/carousel.css',
             'components/product-info.css',
@@ -67,7 +68,7 @@ const resources = {
             'components/buttons.css',
             'pages/product-detail.css'
         ),
-        pageJs: js('Add_to_cart_client_nav.js', 'product-reviews.js'),
+        pageJs: js('product-variants.js', 'Add_to_cart_client_nav.js', 'product-reviews.js'),
     },
     'client/cart/cart': {
         pageCss: css(
@@ -214,8 +215,18 @@ const resources = {
     'admin/products/read_products': {
         pageCss: css('read_products.css', 'admin-pagination.css', 'components/admin-mobile-table-cards.css'),
     },
-    'admin/products/create_producto': { pageCss: css('pages/create-products.css', 'components/product-promotion.css') },
-    'admin/products/update_products': { pageCss: css('edit_products.css', 'components/product-promotion.css') },
+    'admin/products/create_producto': {
+        pageCss: css(
+            'pages/create-products.css',
+            'components/product-promotion.css',
+            'components/product-variants.css'
+        ),
+        pageJs: js('admin/product-variants.js'),
+    },
+    'admin/products/update_products': {
+        pageCss: css('edit_products.css', 'components/product-promotion.css', 'components/product-variants.css'),
+        pageJs: js('admin/product-variants.js'),
+    },
     'admin/categories/read_categories': { pageCss: css('read_categories.css', 'admin-pagination.css') },
     'admin/categories/create_categoria': { pageCss: css('create_categories.css') },
     'admin/categories/update_category': { pageCss: css('update_categories.css') },

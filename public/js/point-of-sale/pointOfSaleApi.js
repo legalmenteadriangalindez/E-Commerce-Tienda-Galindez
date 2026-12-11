@@ -21,8 +21,10 @@
     window.PointOfSaleApi = {
         searchProducts: (search) => request('/api/productos/search?search=' + encodeURIComponent(search)),
         getCart: () => request('/carrito/get_carrito'),
-        addProduct: (productoId, cantidad) => request('/carrito/add', { productoId, cantidad }),
-        removeProduct: (productoId) => request('/carrito/remove', { productoId }),
+        addProduct: (productoId, cantidad, varianteId) =>
+            request('/carrito/add', { productoId, cantidad, ...(varianteId ? { varianteId } : {}) }),
+        removeProduct: (productoId, varianteId) =>
+            request('/carrito/remove', { productoId, ...(varianteId ? { varianteId } : {}) }),
         resetCart: () => request('/reset-cart', {}),
     };
 })();

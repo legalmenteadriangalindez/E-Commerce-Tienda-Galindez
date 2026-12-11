@@ -74,13 +74,13 @@
 
             </a>
 
-            <button
-                class="btn-buy add-to-cart-btn"
-                data-id="<%= p._id %>">
-
-                🛒 Agregar
-
-            </button>
+            <% if (p.variantesActivas) { %>
+                <a href="/Detalles/<%= p._id %>" class="btn-buy">Elegir opciones</a>
+            <% } else { %>
+                <button class="btn-buy add-to-cart-btn" data-id="<%= p._id %>">
+                    🛒 Agregar
+                </button>
+            <% } %>
 
         </div>
 

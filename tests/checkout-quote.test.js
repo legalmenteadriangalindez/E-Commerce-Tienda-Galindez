@@ -65,7 +65,9 @@ test('quote consulta el carrito una vez y conserva orden, precios y total', asyn
 
     assert.equal(calls.filters.length, 1);
     assert.deepEqual(calls.filters[0], { _id: { $in: [firstId.toString(), secondId.toString()] } });
-    assert.deepEqual(calls.fields, ['nombre stock precioVentaCents precioVenta precioCostoCents precioCosto']);
+    assert.deepEqual(calls.fields, [
+        'nombre activo stock precioVentaCents precioVenta precioCostoCents precioCosto variantesActivas variantes',
+    ]);
     assert.deepEqual(calls.sessions, [null]);
     assert.equal(findById.mock.callCount(), 0);
     assert.deepEqual(

@@ -7,6 +7,7 @@ const notifications = require('./notificationService');
 const storeSettings = require('./storeSettingsService');
 const inventory = require('./inventoryService');
 const money = require('../services/money');
+const productVariants = require('./productVariants');
 const {
     CommerceError,
     PAYMENT_METHODS,
@@ -62,31 +63,42 @@ function totals(subtotalCents, policy = shippingPolicy()) {
 async function quote(cart, session) {
     const policy = await storeSettings.getShippingPolicy();
     const items = normalizedCart(cart);
-    const productIds = items.map((item) => item.productoId);
+    const productIds = [...new Set(items.map((item) => item.productoId))];
     const products = await Product.find({ _id: { $in: productIds } })
-        .select('nombre activo stock precioVentaCents precioVenta precioCostoCents precioCosto')
+        .select(
+            'nombre activo stock precioVentaCents precioVenta precioCostoCents precioCosto variantesActivas variantes'
+        )
         .session(session || null)
         .lean();
     const productsById = new Map(products.map((product) => [String(product._id), product]));
+    const quantitiesByProduct = new Map();
+    for (const item of items) {
+        quantitiesByProduct.set(item.productoId, (quantitiesByProduct.get(item.productoId) || 0) + item.cantidad);
+    }
     const productos = [];
     let subtotal = 0;
     for (const item of items) {
         const product = productsById.get(item.productoId);
-        if (!product || product.activo === false) {
-            throw new CommerceError(
-                'Un producto ya no está disponible para la venta.',
-                409
-            );
-        }
         if (!product) throw new CommerceError('Un producto ya no está disponible.', 409);
-        if (product.stock < item.cantidad) throw new CommerceError(`Stock insuficiente para ${product.nombre}.`, 409);
-        const price = money.readCents(product.precioVentaCents, product.precioVenta);
-        const cost = money.readCents(product.precioCostoCents, product.precioCosto);
+        if (product.activo === false) throw new CommerceError('Un producto ya no está disponible para la venta.', 409);
+        if ((quantitiesByProduct.get(item.productoId) || 0) > Number(product.stock || 0)) {
+            throw new CommerceError('Stock insuficiente para ' + product.nombre + '.', 409);
+        }
+        const variant = productVariants.resolveVariant(product, item.varianteId);
+        const price = variant?.precioVentaCents ?? money.readCents(product.precioVentaCents, product.precioVenta);
+        const cost = variant?.precioCostoCents ?? money.readCents(product.precioCostoCents, product.precioCosto);
         const line = price * item.cantidad;
         if (!Number.isSafeInteger(line)) throw new CommerceError('Importe fuera de rango.');
         productos.push({
             producto: product._id,
             nombre: product.nombre,
+            ...(variant
+                ? {
+                      varianteId: variant.id,
+                      varianteNombre: variant.nombre,
+                      opciones: variant.opciones,
+                  }
+                : {}),
             cantidad: item.cantidad,
             precioUnitarioCents: price,
             precioCostoUnitarioCents: cost,
@@ -100,7 +112,6 @@ async function quote(cart, session) {
     }
     return { productos, ...totals(subtotal, policy) };
 }
-
 async function createOrder({ userId, cart, body, key, channel = 'WOMPI' }) {
     if (typeof key !== 'string' || !/^[\da-f-]{36}$/i.test(key))
         throw new CommerceError('Recarga el formulario antes de confirmar.');

@@ -1,9 +1,17 @@
-document.addEventListener('DOMContentLoaded', () => {
-    document.addEventListener('click', async (e) => {
-        const btn = e.target.closest('.add-to-cart-btn');
+'use strict';
+
+(function () {
+    document.addEventListener('click', async (event) => {
+        const btn = event.target.closest('.add-to-cart-btn');
         if (!btn) return;
         const productoId = btn.dataset.id;
+        const root = btn.closest('[data-product-variant-config]');
+        const varianteId = root ? btn.dataset.variantId : '';
+        if (root && !varianteId) return;
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        const body = { productoId, cantidad: 1 };
+        if (varianteId) body.varianteId = varianteId;
+        btn.disabled = true;
         try {
             const res = await fetch('/carrito/add', {
                 method: 'POST',
@@ -12,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     'X-CSRF-Token': csrfToken,
                 },
                 credentials: 'include',
-                body: JSON.stringify({ productoId, cantidad: 1 }),
+                body: JSON.stringify(body),
             });
 
             const data = await res.json();
@@ -27,8 +35,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const total = payload.cart.reduce((acc, item) => acc + item.cantidad, 0);
                 cartCount.textContent = total;
             }
-        } catch (err) {
-            console.error('ERROR:', err);
+        } catch (error) {
+            console.error('ERROR:', error);
+        } finally {
+            btn.disabled = Boolean(root && !btn.dataset.variantId);
         }
     });
-});
+})();

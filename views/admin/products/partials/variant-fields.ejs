@@ -1,0 +1,50 @@
+<section class="variant-manager" data-product-variant-manager>
+  <input type="hidden" name="variantesActivas" value="false">
+  <label for="product-variants-enabled" class="promotion-toggle">
+    <input
+      id="product-variants-enabled"
+      class="promotion-toggle__checkbox"
+      type="checkbox"
+      name="variantesActivas"
+      value="true"
+      data-variants-toggle
+      <%= variantsActive ? 'checked' : '' %>
+      aria-describedby="variants-help"
+    >
+    <span class="promotion-toggle__content">
+      <span class="promotion-toggle__title">Este producto tiene variantes</span>
+      <small id="variants-help" class="promotion-toggle__help">Configura tallas, sabores, colores u otros atributos propios.</small>
+    </span>
+  </label>
+
+  <div class="variant-editor" data-variants-editor <%= variantsActive ? '' : 'hidden' %>>
+    <p class="variant-editor__stock-note">
+      Las opciones comparten el inventario actual del producto. Puedes asignarles precio, costo, referencia y disponibilidad propios.
+    </p>
+
+    <div class="variant-attributes">
+      <div class="variant-section-heading">
+        <div>
+          <h2>Atributos y opciones</h2>
+          <p>Escribe una opción por línea o sepáralas con comas.</p>
+        </div>
+        <button type="button" class="button-secondary" data-add-attribute>Agregar atributo</button>
+      </div>
+      <div data-variant-attributes></div>
+    </div>
+
+    <div class="variant-generation">
+      <button type="button" class="button-secondary" data-generate-variants>Generar combinaciones</button>
+      <p data-variant-message role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="variant-list" data-variant-list></div>
+  </div>
+
+  <input
+    type="hidden"
+    name="variantesConfig"
+    data-variant-config
+    value="<%= JSON.stringify({ atributos: variantAttributes || [], variantes: variants || [] }) %>"
+  >
+</section>

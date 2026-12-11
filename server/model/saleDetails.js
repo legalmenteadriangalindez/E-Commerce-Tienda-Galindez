@@ -13,6 +13,20 @@ const saleDetailSchema = new mongoose.Schema(
             ref: 'productdb',
             required: true,
         },
+        varianteId: mongoose.Schema.Types.ObjectId,
+        varianteNombre: String,
+        opciones: {
+            type: [
+                new mongoose.Schema(
+                    {
+                        atributo: { type: String, required: true },
+                        valor: { type: String, required: true },
+                    },
+                    { _id: false }
+                ),
+            ],
+            default: undefined,
+        },
         cantidad: {
             type: Number,
             required: true,

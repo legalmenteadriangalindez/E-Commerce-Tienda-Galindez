@@ -36,10 +36,10 @@
     async function cargarCarrito({ announceLoading = false } = {}) {
         if (announceLoading) view.showFeedback('Cargando venta…', 'loading');
         const data = await api.getCart();
-        view.renderCart(data, async (productoId) => {
+        view.renderCart(data, async (productoId, varianteId) => {
             view.showFeedback('Actualizando venta…', 'loading');
             try {
-                await api.removeProduct(productoId);
+                await api.removeProduct(productoId, varianteId);
                 await cargarCarrito();
                 view.showFeedback('Producto retirado de la venta.', 'success');
             } catch (error) {
@@ -59,7 +59,7 @@
         }
         view.showFeedback('Agregando producto a la venta…', 'loading');
         try {
-            await api.addProduct(productoId, cantidad);
+            await api.addProduct(productoId, cantidad, view.input('varianteId').value);
             await cargarCarrito();
             view.clearProductForm();
             view.showFeedback('Producto agregado a la venta.', 'success');

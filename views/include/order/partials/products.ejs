@@ -6,6 +6,7 @@
             <tbody><% order.productos.forEach(producto => { %>
                 <tr>
                     <td <%= dealer ? 'data-label="Producto"' : '' %>><%= producto.nombre %></td>
+                    <% if (producto.varianteNombre) { %><small class="order-variant"><%= producto.varianteNombre %></small><% } %>
                     <td <%= dealer ? 'data-label="Cantidad"' : '' %>><%= producto.cantidad %></td>
                     <td <%= dealer ? 'data-label="Precio"' : '' %>><%= formatCOP(producto.precioUnitarioCents, producto.precioUnitario) %></td>
                     <td <%= dealer ? 'data-label="Subtotal"' : '' %>><%= formatCOP(producto.subtotalCents, producto.subtotal) %></td>

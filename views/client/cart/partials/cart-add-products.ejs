@@ -58,16 +58,20 @@
             <p><%= producto.categoria?.nombre || 'Producto disponible' %></p>
             <strong><%= formatCOP(producto.precioVentaCents, producto.precioVenta) %></strong>
           </div>
-          <button
-            type="button"
-            class="suggested-product-add"
-            data-cart-action="add-product"
-            data-product-id="<%= producto._id %>"
-            <%= alreadyInCart ? 'disabled' : '' %>
-          >
-            <i class="fas <%= alreadyInCart ? 'fa-check' : 'fa-plus' %>" aria-hidden="true"></i>
-            <span><%= alreadyInCart ? 'En la despensa' : 'Agregar' %></span>
-          </button>
+          <% if (producto.variantesActivas) { %>
+            <a class="suggested-product-add" href="/Detalles/<%= producto._id %>">Elegir opciones</a>
+          <% } else { %>
+            <button
+              type="button"
+              class="suggested-product-add"
+              data-cart-action="add-product"
+              data-product-id="<%= producto._id %>"
+              <%= alreadyInCart ? 'disabled' : '' %>
+            >
+              <i class="fas <%= alreadyInCart ? 'fa-check' : 'fa-plus' %>" aria-hidden="true"></i>
+              <span><%= alreadyInCart ? 'En la despensa' : 'Agregar' %></span>
+            </button>
+          <% } %>
         </article>
       <% }) %>
     <% } %>

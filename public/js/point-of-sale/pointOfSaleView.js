@@ -106,21 +106,52 @@
     }
 
     function selectProduct(product) {
+        const variantGroup = input('variantSelectGroup');
+        const variantSelect = input('varianteId');
+        variantSelect.replaceChildren();
+        const variants = Array.isArray(product.variantes) ? product.variantes : [];
+        if (product.variantesActivas && variants.length) {
+            for (const variant of variants) {
+                const option = document.createElement('option');
+                option.value = variant._id;
+                const priceCents = Number(variant.precioVentaCents ?? product.precioVentaCents ?? 0);
+                option.textContent = variant.nombre + ' · ' + money(priceCents / 100);
+                option.dataset.priceCents = String(priceCents);
+                variantSelect.appendChild(option);
+            }
+            variantGroup.hidden = false;
+        } else {
+            variantGroup.hidden = true;
+        }
         input('productoId').value = product._id;
-        input('productoNombre').value = product.nombre;
-        input('precio').value =
-            Number(product.precioVentaCents ?? Math.round(Number(product.precioVenta || 0) * 100)) / 100;
         input('buscarProducto').value = product.nombre;
         input('resultadosBusqueda').replaceChildren();
+        updateSelectedProduct(product);
+        variantSelect.onchange = () => updateSelectedProduct(product);
     }
 
+    function updateSelectedProduct(product) {
+        const variantSelect = input('varianteId');
+        const variant = product.variantesActivas
+            ? product.variantes?.find((item) => String(item._id) === String(variantSelect.value))
+            : null;
+        const name = product.nombre + (variant ? ' · ' + variant.nombre : '');
+        input('productoNombre').value = name;
+        input('precio').value =
+            Number(
+                variant?.precioVentaCents ??
+                    product.precioVentaCents ??
+                    Math.round(Number(product.precioVenta || 0) * 100)
+            ) / 100;
+    }
     function clearProductForm() {
         for (const id of ['productoId', 'productoNombre', 'precio', 'buscarProducto']) {
             input(id).value = '';
         }
+        input('varianteId').replaceChildren();
+        input('variantSelectGroup').hidden = true;
         input('cantidad').value = '1';
     }
-
     function updateTotals(data, fallbackSubtotal) {
         const quote = data.quote || {};
         const shippingPolicy = data.shippingPolicy || {};
@@ -180,7 +211,14 @@
                 ' · ' +
                 money(Number(item.precioCents ?? Math.round(Number(item.precio || 0) * 100)) / 100) +
                 ' c/u';
-            details.append(title, quantity);
+            details.append(title);
+            if (item.varianteNombre) {
+                const variant = document.createElement('p');
+                variant.className = 'order-item-meta';
+                variant.textContent = item.varianteNombre;
+                details.appendChild(variant);
+            }
+            details.append(quantity);
 
             const lineTotal = document.createElement('div');
             lineTotal.className = 'order-item-price';
@@ -197,7 +235,7 @@
             const removeLabel = document.createElement('span');
             removeLabel.textContent = 'Quitar';
             remove.append(removeIcon, removeLabel);
-            remove.addEventListener('click', () => onRemove(item.productoId));
+            remove.addEventListener('click', () => onRemove(item.productoId, item.varianteId));
 
             row.append(imageWrapper, details, lineTotal, remove);
             list.appendChild(row);
