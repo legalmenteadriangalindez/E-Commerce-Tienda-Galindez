@@ -19,7 +19,13 @@
   }) %>
 
   <div class="form-card ui-card ui-card--form order-form-card">
-    <form action="/update-order/<%= order._id %>" method="POST" class="order-form">
+    <form
+      action="/update-order/<%= order._id %>"
+      method="POST"
+      class="order-form"
+      data-order-cancel-confirm
+      data-order-number="<%= order.numeroOrden || order._id %>"
+    >
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <%- include('../../include/order/partials/summary', { order, dealer: false }) %>
       <%- include('../../include/order/partials/products', { order, dealer: false }) %>
@@ -30,4 +36,5 @@
   </div>
 </div>
 
+<script nonce="<%= cspNonce %>" src="/js/order-cancel-confirm.js" defer></script>
 <%- include('../../include/_footerAdmin') %>

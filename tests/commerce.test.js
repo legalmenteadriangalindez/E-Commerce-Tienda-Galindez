@@ -105,6 +105,86 @@ test(
             assert.equal(await InventoryMovement.countDocuments({ pedido: orders[0]._id, tipo: 'RESERVA' }), 1);
             assert.equal(await InventoryMovement.countDocuments({ tipo: 'RESERVA' }), 1);
         });
+        await t.test('cancelar una reserva libera stock una sola vez y registra fecha, actor e historial', async () => {
+            await reset(10);
+            const order = await make(app.users.owner, 2);
+            await commerce.changeState(
+                order.id,
+                'CANCELADA',
+                app.users.admin.id,
+                false,
+                'El cliente solicitó cancelar'
+            );
+
+            const cancelled = await Order.findById(order._id);
+            const cancellationEvent = cancelled.seguimientoEntrega.find((event) => event.evento === 'CANCELADA');
+            assert.equal(cancelled.estado, 'CANCELADA');
+            assert.equal(cancelled.estadoPago, 'PENDIENTE');
+            assert.equal(cancelled.inventario, 'LIBERADO');
+            assert.equal((await app.Product.findById(app.product._id)).stock, 10);
+            assert.equal(await InventoryMovement.countDocuments({ pedido: order._id, tipo: 'LIBERACION' }), 1);
+            assert.ok(cancellationEvent.fecha instanceof Date);
+            assert.equal(String(cancellationEvent.actor), String(app.users.admin.id));
+            assert.match(cancellationEvent.mensaje, /El cliente solicitó cancelar/);
+            assert.equal(await EmailEvent.countDocuments({ clave: `pedido:${order._id}:estado:CANCELADA` }), 1);
+            assert.equal(await RaffleEntry.countDocuments({ order: order._id }), 0);
+
+            await assert.rejects(
+                commerce.changeState(order.id, 'CANCELADA', app.users.admin.id),
+                { status: 409, message: 'El pedido ya está cancelado.' }
+            );
+            assert.equal((await app.Product.findById(app.product._id)).stock, 10);
+            assert.equal(await InventoryMovement.countDocuments({ pedido: order._id, tipo: 'LIBERACION' }), 1);
+            assert.equal(
+                (await Order.findById(order._id)).seguimientoEntrega.length,
+                cancelled.seguimientoEntrega.length
+            );
+        });
+        await t.test('cancelar contra entrega en preparación repone la reserva confirmada', async () => {
+            await reset(10);
+            const order = await make(app.users.owner, 2, randomUUID(), {
+                body: { ...body, metodoPago: 'CASH_ON_DELIVERY' },
+            });
+            await commerce.changeState(order.id, 'PREPARANDO', app.users.admin.id);
+            await commerce.changeState(order.id, 'ENVIADA', app.users.admin.id);
+            await commerce.changeState(order.id, 'CANCELADA', app.users.admin.id);
+
+            const cancelled = await Order.findById(order._id);
+            assert.equal(cancelled.estado, 'CANCELADA');
+            assert.equal(cancelled.estadoPago, 'PENDIENTE');
+            assert.equal(cancelled.inventario, 'LIBERADO');
+            assert.equal((await app.Product.findById(app.product._id)).stock, 10);
+            assert.equal(
+                await InventoryMovement.countDocuments({ pedido: order._id, tipo: 'LIBERACION' }),
+                1
+            );
+        });
+        await t.test('no cancela pedidos pagados ni altera venta, inventario o participación', async () => {
+            await reset(10);
+            const order = await make(app.users.owner);
+            await commerce.applyTransaction(tx(order));
+
+            assert.equal(await RaffleEntry.countDocuments({ order: order._id }), 1);
+            await assert.rejects(
+                commerce.changeState(order.id, 'CANCELADA', app.users.admin.id),
+                { status: 409 }
+            );
+
+            const unchanged = await Order.findById(order._id);
+            assert.equal(unchanged.estado, 'PAGADA');
+            assert.equal(unchanged.estadoPago, 'PAGADO');
+            assert.equal(unchanged.inventario, 'CONFIRMADO');
+            assert.equal((await app.Product.findById(app.product._id)).stock, 9);
+            assert.equal(await Sale.countDocuments({ order: order._id }), 1);
+            assert.equal(await RaffleEntry.countDocuments({ order: order._id }), 1);
+        });
+        await t.test('pedido inexistente no admite cancelación', async () => {
+            const missingId = new mongoose.Types.ObjectId().toString();
+            await assert.rejects(
+                commerce.changeState(missingId, 'CANCELADA', app.users.admin.id),
+                { status: 404 }
+            );
+        });
         await t.test('entradas, daños y ajustes manuales guardan actor, motivo y control idempotente', async () => {
             await reset(10);
             const key = randomUUID();

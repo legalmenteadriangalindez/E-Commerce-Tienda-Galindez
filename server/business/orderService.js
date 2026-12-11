@@ -226,6 +226,9 @@ async function changeState(id, state, actorId, dealer = false, note = '', cashCo
 
         assertDeliveryCanBeCompleted(order, state, dealer);
         await assertDealerCanChangeOrder(order, dealer, actorId, session);
+        if (state === 'CANCELADA' && order.estado === 'CANCELADA') {
+            throw new commerce.CommerceError('El pedido ya está cancelado.', 409);
+        }
         if (state === order.estado) return order;
 
         attachDeliveryProof(order, state, dealer, actorId, proofPhoto);
