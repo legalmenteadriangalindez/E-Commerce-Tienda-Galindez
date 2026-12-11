@@ -3,6 +3,8 @@ const moneyService = require('../services/money');
 const { STATUS_LABELS } = require('../templates/orderNotification');
 const { normalizeEmail, text } = require('./emailNotificationUtils');
 
+const INVOICE_FALLBACK_EMAIL = 'tiendagalindez@gmail.com';
+
 function snapshotOrder(order) {
     const source = typeof order?.toObject === 'function' ? order.toObject({ depopulate: true }) : order || {};
     const cliente = source.cliente || {};
@@ -66,9 +68,10 @@ function eventData(order, type) {
     };
 }
 
-async function queue(type, order, key, session) {
+async function queue(type, order, key, session, options = {}) {
     const datos = eventData(order, type);
-    if (!order?._id || !datos.email) return null;
+    const email = datos.email || options.fallbackEmail || '';
+    if (!order?._id || !email) return null;
 
     try {
         return await OrderEmailEvent.findOneAndUpdate(
@@ -78,7 +81,7 @@ async function queue(type, order, key, session) {
                     clave: key,
                     tipo: type,
                     order: order._id,
-                    destinatario: { nombre: datos.nombre, email: datos.email },
+                    destinatario: { nombre: datos.nombre, email },
                     datos,
                     estado: 'PENDIENTE',
                     proximoIntento: new Date(),
@@ -97,7 +100,9 @@ async function queueOrderReceived(order, session) {
 }
 
 async function queueInvoice(order, session) {
-    return queue('FACTURA_PEDIDO', order, `pedido:${order._id}:factura`, session);
+    return queue('FACTURA_PEDIDO', order, `pedido:${order._id}:factura`, session, {
+        fallbackEmail: INVOICE_FALLBACK_EMAIL,
+    });
 }
 
 function statusEvent(state, orderId) {
@@ -153,6 +158,7 @@ async function queueRaffleWinner(entry, raffle, session) {
 }
 
 module.exports = {
+    INVOICE_FALLBACK_EMAIL,
     STATUS_LABELS,
     snapshotOrder,
     statusEvent,

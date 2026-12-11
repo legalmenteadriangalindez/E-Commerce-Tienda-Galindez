@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const OrderEmailEvent = require('../server/model/orderEmailEvent');
 const notifications = require('../server/business/emailNotificationService');
 
 test('las notificaciones de pedidos conservan el estado y escapan el contenido', () => {
@@ -91,4 +92,41 @@ test('la factura digital incluye el detalle de compra y el total', () => {
     assert.match(rendered.htmlContent, /Arroz &amp; prueba/);
     assert.match(rendered.htmlContent, /Total/);
     assert.match(rendered.textContent, /45\.000/);
+});
+
+test('la factura se encola al correo válido del cliente', async (t) => {
+    let write;
+    t.mock.method(OrderEmailEvent, 'findOneAndUpdate', async (...args) => {
+        write = args;
+        return args[1].$setOnInsert;
+    });
+
+    await notifications.queueInvoice({
+        _id: 'pedido-cliente',
+        numeroOrden: 'ORD-CLIENTE',
+        cliente: { nombre: 'Cliente', email: 'Cliente@Example.test' },
+        productos: [],
+    });
+
+    assert.equal(write[0].clave, 'pedido:pedido-cliente:factura');
+    assert.equal(write[1].$setOnInsert.destinatario.email, 'cliente@example.test');
+});
+
+test('la factura usa el correo de respaldo si el cliente no tiene un correo válido', async (t) => {
+    let write;
+    t.mock.method(OrderEmailEvent, 'findOneAndUpdate', async (...args) => {
+        write = args;
+        return args[1].$setOnInsert;
+    });
+
+    await notifications.queueInvoice({
+        _id: 'pedido-sin-correo',
+        numeroOrden: 'ORD-SIN-CORREO',
+        cliente: { nombre: 'Cliente', email: 'no-es-un-correo' },
+        productos: [],
+    });
+
+    assert.equal(write[1].$setOnInsert.tipo, 'FACTURA_PEDIDO');
+    assert.equal(write[1].$setOnInsert.destinatario.email, 'tiendagalindez@gmail.com');
+    assert.equal(write[1].$setOnInsert.datos.email, '');
 });
