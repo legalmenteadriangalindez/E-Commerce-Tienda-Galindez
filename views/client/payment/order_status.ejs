@@ -27,11 +27,15 @@
     <% } %>
   </article>
   <% if (raffleEntry) { %>
-    <section class="raffle-entry-card raffle-entry-card--status <%= raffleEntry.ganador ? 'is-winner' : '' %>" aria-label="Número de participación en la rifa">
+    <% const entryAnnulled = raffleEntry.estado === 'ANULADA'; %>
+    <% const entryStatusLabel = entryAnnulled ? 'Participación anulada' : raffleEntry.ganador ? '¡Número ganador!' : raffleEntry.raffle?.estadoRonda === 'FINALIZADA' ? 'Sorteo finalizado' : 'Participación confirmada'; %>
+    <section class="raffle-entry-card raffle-entry-card--status <%= entryAnnulled ? 'is-annulled' : raffleEntry.ganador ? 'is-winner' : '' %>" aria-label="Número de participación en la rifa">
       <div>
-        <p class="raffle-entry-label"><%= raffleEntry.ganador ? '¡Número ganador!' : 'Participación confirmada' %></p>
+        <p class="raffle-entry-label"><%= entryStatusLabel %></p>
+        <p><strong><%= raffleEntry.raffle?.titulo || 'Sorteo de regalos' %></strong></p>
         <h2>Tu número: <strong class="raffle-entry-number">#<%= raffleEntry.numero %></strong></h2>
         <p>Este número corresponde al pedido <strong><%= order.numeroOrden %></strong>, ronda #<%= raffleEntry.raffle?.numeroRonda || 'histórica' %>.</p>
+        <% if (entryAnnulled) { %><p>El pedido fue reembolsado. Este número se conserva en el historial y no participa en sorteos futuros.</p><% } %>
       </div>
       <a class="raffle-entry-link" href="/sorteo">Ver rifa</a>
     </section>

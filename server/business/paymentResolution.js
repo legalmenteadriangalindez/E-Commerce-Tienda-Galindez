@@ -64,6 +64,7 @@ async function resolveOrder(id, action, note, receipt, adminId, restock = false,
             order.estadoPago = 'REEMBOLSADO';
             order.estado = 'CANCELADA';
             order.incidenciaPago = '';
+            await raffle.annulRefundedOrder(order._id, motivo, session);
             await persistence.updateSaleByOrder(order._id, { $set: { estadoPago: 'REEMBOLSADO' } }, { session });
             delivery.trackState(order, order.estado, adminId);
             await notifications.queueStatus(order, session);

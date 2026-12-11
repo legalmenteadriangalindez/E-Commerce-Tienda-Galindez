@@ -53,6 +53,10 @@ async function recordEligibleOrder(order, session) {
     }
 }
 
+async function annulRefundedOrder(orderId, reason, session) {
+    return repository.annulEntryForRefund(orderId, reason, session);
+}
+
 async function drawWinner() {
     return mongoose.connection.transaction(async (session) => {
         const raffle = await repository.findRoundToDraw(session);
@@ -112,4 +116,4 @@ async function resetRaffle() {
     });
 }
 
-module.exports = { recordEligibleOrder, drawWinner, resetRaffle };
+module.exports = { recordEligibleOrder, annulRefundedOrder, drawWinner, resetRaffle };

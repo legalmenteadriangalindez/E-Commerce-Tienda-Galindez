@@ -7,6 +7,9 @@ const raffleEntrySchema = new mongoose.Schema(
         usuario: { type: mongoose.Schema.Types.ObjectId, ref: 'userdb', required: true },
         order: { type: mongoose.Schema.Types.ObjectId, ref: 'orderdb', required: true },
         numero: { type: Number, required: true, min: 1 },
+        estado: { type: String, enum: ['ACTIVA', 'ANULADA'], default: 'ACTIVA' },
+        anuladaEn: Date,
+        motivoAnulacion: { type: String, trim: true, maxlength: 500 },
         montoCompra: { type: Number, required: true, min: 0 },
         montoCompraCents: integerCentsPath(),
         clienteNombre: { type: String, required: true, maxlength: 120 },
@@ -18,6 +21,8 @@ const raffleEntrySchema = new mongoose.Schema(
 
 raffleEntrySchema.index({ raffle: 1, order: 1 }, { unique: true });
 raffleEntrySchema.index({ raffle: 1, numero: 1 }, { unique: true });
+raffleEntrySchema.index({ order: 1 });
+raffleEntrySchema.index({ raffle: 1, estado: 1 });
 raffleEntrySchema.index({ raffle: 1, createdAt: -1 });
 raffleEntrySchema.index({ raffle: 1, ganador: 1 });
 

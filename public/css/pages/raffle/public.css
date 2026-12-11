@@ -112,6 +112,34 @@
     border-color: #e0ae2f;
     background: linear-gradient(135deg, #fffdf1, #fff4bd);
 }
+.raffle-entry-card.is-annulled {
+    border-color: #d7c9c1;
+    background: linear-gradient(135deg, #fff, #f7f2ef);
+}
+.raffle-entry-image {
+    width: 68px;
+    height: 68px;
+    flex: 0 0 68px;
+    border-radius: 10px;
+    object-fit: cover;
+}
+.raffle-entry-content {
+    min-width: 0;
+    flex: 1;
+}
+.raffle-entry-raffle {
+    margin: 0 0 4px;
+    color: #321642;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.raffle-entry-details {
+    display: grid;
+    justify-items: end;
+    gap: 8px;
+    min-width: 130px;
+}
 .raffle-entry-card--status {
     margin: 22px 0;
 }
@@ -139,6 +167,46 @@
     font-size: 0.78rem;
     line-height: 1.45;
     text-align: right;
+}
+.raffle-entry-status {
+    display: inline-flex;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    background: #e8f4eb;
+    color: #28613a;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+.raffle-entry-status.is-winner {
+    background: #fff1bf;
+    color: #765314;
+}
+.raffle-entry-status.is-finished {
+    background: #e9edf0;
+    color: #4d5b66;
+}
+.raffle-entry-status.is-annulled {
+    background: #eee7e3;
+    color: #66574f;
+}
+.raffle-entry-cancellation {
+    color: #66574f;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    text-align: right;
+}
+.raffle-entry-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    color: #65717c;
+    font-size: 0.85rem;
+}
+.raffle-entry-pagination a {
+    color: #7b2cbf;
+    font-weight: 800;
 }
 .raffle-entry-card h2 {
     margin: 0 0 7px;
@@ -190,7 +258,16 @@
         flex-direction: column;
     }
 
+    .raffle-entry-details {
+        justify-items: start;
+        min-width: 0;
+    }
+
     .raffle-entry-order {
+        text-align: left;
+    }
+
+    .raffle-entry-cancellation {
         text-align: left;
     }
 

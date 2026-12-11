@@ -17,7 +17,7 @@
                 <% } else { %>
                     <p class="raffle-public-note">Esta edición ya terminó. Consulta abajo el resultado público.</p>
                 <% } %>
-                <p class="raffle-transparency-stat">Participaciones registradas: <strong><%= totalEntries %></strong></p>
+                <p class="raffle-transparency-stat">Participaciones vigentes: <strong><%= totalEntries %></strong></p>
             </div>
         </section>
 
@@ -42,55 +42,70 @@
                 <p class="raffle-public-note">El resultado se conserva como referencia pública aunque ya haya comenzado una nueva ronda.</p>
             </section>
         <% } %>
-
-        <% if (user && entries.length) { %>
-            <section class="commerce-card raffle-my-entries" aria-labelledby="raffle-my-entries-title">
-                <div class="raffle-section-heading">
-                    <div>
-                        <p class="raffle-eyebrow">Tus participaciones</p>
-                        <h2 id="raffle-my-entries-title">Números asignados</h2>
-                    </div>
-                    <span class="raffle-entry-count"><%= entries.length %></span>
-                </div>
-
-                <% if (entries.length) { %>
-                    <div class="raffle-entry-grid">
-                        <% entries.forEach(entry => { %>
-                            <article class="raffle-entry-card <%= entry.ganador ? 'is-winner' : '' %>">
-                                <div>
-                                    <p class="raffle-entry-label"><%= entry.ganador ? 'Número ganador' : 'Número de participación' %> · Ronda #<%= entry.raffle?.numeroRonda || raffle.numeroRonda %></p>
-                                    <strong class="raffle-entry-number">#<%= entry.numero %></strong>
-                                </div>
-                                <p class="raffle-entry-order">
-                                    Pedido <%= entry.order?.numeroOrden || 'histórico' %><br>
-                                    <%= new Date(entry.createdAt).toLocaleDateString('es-CO') %>
-                                </p>
-                            </article>
-                        <% }) %>
-                    </div>
-                    <p class="raffle-public-note">Conserva estos números. Cada pedido pagado elegible recibe una sola participación.</p>
-                <% } else { %>
-                    <p class="raffle-public-note">Aún no tienes participaciones. Realiza un pedido pagado por el monto mínimo para recibir tu número.</p>
-                <% } %>
-            </section>
-        <% } else if (user && raffle.activo) { %>
-            <section class="commerce-card raffle-my-entries" aria-labelledby="raffle-my-entries-title">
-                <div class="raffle-section-heading">
-                    <div>
-                        <p class="raffle-eyebrow">Tus participaciones</p>
-                        <h2 id="raffle-my-entries-title">Aún no tienes números</h2>
-                    </div>
-                </div>
-                <p class="raffle-public-note">Realiza un pedido pagado por el monto mínimo para recibir tu número de participación.</p>
-            </section>
-        <% } else if (!user && raffle.activo) { %>
-            <p class="raffle-login-note">Inicia sesión para consultar tus números de participación.</p>
-        <% } %>
     <% } else { %>
         <section class="commerce-card">
             <h1>No hay una rifa activa</h1>
             <p>Vuelve pronto para conocer la próxima promoción.</p>
         </section>
+    <% } %>
+
+    <% if (user) { %>
+        <section class="commerce-card raffle-my-entries" aria-labelledby="raffle-my-entries-title">
+            <div class="raffle-section-heading">
+                <div>
+                    <p class="raffle-eyebrow">Tu historial</p>
+                    <h2 id="raffle-my-entries-title">Mis números de participación</h2>
+                </div>
+                <span class="raffle-entry-count" aria-label="<%= entryTotal %> participaciones"><%= entryTotal %></span>
+            </div>
+
+            <% if (entries.length) { %>
+                <div class="raffle-entry-grid">
+                    <% entries.forEach(entry => { %>
+                        <% const annulled = entry.estado === 'ANULADA'; %>
+                        <% const entryStatus = annulled ? 'Anulada' : entry.ganador ? 'Ganadora' : entry.raffle?.estadoRonda === 'FINALIZADA' ? 'Ronda finalizada' : 'Vigente'; %>
+                        <article class="raffle-entry-card <%= annulled ? 'is-annulled' : entry.ganador ? 'is-winner' : '' %>">
+                            <% if (entry.raffle?.imagenUrl) { %>
+                                <img class="raffle-entry-image" src="<%= entry.raffle.imagenUrl %>" alt="Premio: <%= entry.raffle.titulo || 'Sorteo de regalos' %>" loading="lazy">
+                            <% } %>
+                            <div class="raffle-entry-content">
+                                <h3 class="raffle-entry-raffle"><%= entry.raffle?.titulo || 'Sorteo de regalos' %></h3>
+                                <p class="raffle-entry-label">
+                                    Ronda #<%= entry.raffle?.numeroRonda || 'histórica' %>
+                                </p>
+                                <strong class="raffle-entry-number">#<%= entry.numero %></strong>
+                            </div>
+                            <div class="raffle-entry-details">
+                                <p class="raffle-entry-order">
+                                    Pedido <%= entry.order?.numeroOrden || 'histórico' %><br>
+                                    Asignado el <%= new Date(entry.createdAt).toLocaleDateString('es-CO') %>
+                                </p>
+                                <span class="raffle-entry-status <%= annulled ? 'is-annulled' : entry.ganador ? 'is-winner' : entry.raffle?.estadoRonda === 'FINALIZADA' ? 'is-finished' : '' %>">
+                                    <%= entryStatus %>
+                                </span>
+                                <% if (annulled && entry.motivoAnulacion) { %>
+                                    <small class="raffle-entry-cancellation"><%= entry.motivoAnulacion %></small>
+                                <% } %>
+                            </div>
+                        </article>
+                    <% }) %>
+                </div>
+
+                <% if (entryPages > 1) { %>
+                    <nav class="raffle-entry-pagination" aria-label="Páginas de tus participaciones">
+                        <% if (entryPage > 1) { %><a href="/sorteo?page=<%= entryPage - 1 %>">Anterior</a><% } %>
+                        <span>Página <%= entryPage %> de <%= entryPages %></span>
+                        <% if (entryPage < entryPages) { %><a href="/sorteo?page=<%= entryPage + 1 %>">Siguiente</a><% } %>
+                    </nav>
+                <% } %>
+            <% } else if (raffle?.activo) { %>
+                <p class="raffle-public-note">Aún no tienes participaciones. Realiza un pedido pagado por el monto mínimo para recibir tu número.</p>
+            <% } else { %>
+                <p class="raffle-public-note">Aún no tienes participaciones registradas. Cuando una compra cumpla las reglas de un sorteo activo, tus números aparecerán aquí.</p>
+            <% } %>
+        </section>
+    <% } else if (raffle?.activo) { %>
+        <p class="raffle-login-note">Inicia sesión para consultar tus números de participación.</p>
     <% } %>
 </main>
 <%- include('../../include/_footer') %>

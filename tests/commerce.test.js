@@ -286,6 +286,42 @@ test(
                 [1]
             );
         });
+        await t.test('dos pedidos elegibles concurrentes reciben números distintos y consecutivos', async () => {
+            await reset(10);
+            const [first, second] = await Promise.all([make(app.users.owner), make(app.users.second)]);
+
+            await Promise.all([commerce.applyTransaction(tx(first)), commerce.applyTransaction(tx(second))]);
+
+            const entries = await RaffleEntry.find().sort({ numero: 1 }).lean();
+            assert.deepEqual(entries.map((entry) => entry.numero), [1, 2]);
+            assert.equal(new Set(entries.map((entry) => entry.numero)).size, 2);
+            assert.deepEqual(
+                new Set(entries.map((entry) => String(entry.order))),
+                new Set([String(first._id), String(second._id)])
+            );
+        });
+        await t.test('un reembolso futuro anula la entrada y la excluye del sorteo', async () => {
+            await reset(10);
+            const refundedOrder = await make(app.users.owner);
+            const validOrder = await make(app.users.second);
+            await commerce.applyTransaction(tx(refundedOrder));
+            await commerce.applyTransaction(tx(validOrder));
+
+            await commerce.resolveOrder(
+                refundedOrder.id,
+                'DEVOLUCION',
+                'Reembolso confirmado para validar la anulación de la participación',
+                'REFUND-RAFFLE-TEST',
+                app.users.admin.id
+            );
+
+            const refundedEntry = await RaffleEntry.findOne({ order: refundedOrder._id });
+            assert.equal(refundedEntry.estado, 'ANULADA');
+            assert.equal(await RaffleEntry.countDocuments({ raffle: refundedEntry.raffle, estado: { $ne: 'ANULADA' } }), 1);
+
+            const winner = await raffle.drawWinner();
+            assert.equal(String(winner.order), String(validOrder._id));
+        });
         await t.test('el sorteo publica el número ganador y encola su aviso', async () => {
             await reset(10);
             const order = await make(app.users.owner);

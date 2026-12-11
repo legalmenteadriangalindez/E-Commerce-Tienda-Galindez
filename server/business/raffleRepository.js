@@ -47,18 +47,27 @@ async function publicConfig() {
 
 async function countEntries(raffleId) {
     if (!raffleId || !mongoose.isObjectIdOrHexString(String(raffleId))) return 0;
-    return RaffleEntry.countDocuments({ raffle: raffleId });
+    return RaffleEntry.countDocuments({ raffle: raffleId, estado: { $ne: 'ANULADA' } });
 }
 
-async function entriesForUser(userId, raffleId) {
+async function countEntriesForUser(userId) {
+    if (!rules.validUserId(userId)) return 0;
+    return RaffleEntry.countDocuments({ usuario: userId });
+}
+
+async function entriesForUser(userId, raffleId, page = 1, limit = 25) {
     if (!rules.validUserId(userId)) return [];
     const filter = { usuario: userId };
     if (raffleId && mongoose.isObjectIdOrHexString(String(raffleId))) filter.raffle = raffleId;
+    const safeLimit = Math.max(1, Math.min(Number(limit) || 25, 50));
+    const requestedPage = Math.max(1, Math.min(Number.parseInt(page, 10) || 1, 100000));
     return RaffleEntry.find(filter)
-        .populate('order', 'numeroOrden total totalCents createdAt estado estadoPago')
-        .populate('raffle', 'numeroRonda titulo estadoRonda')
+        .select('usuario order raffle numero estado anuladaEn motivoAnulacion ganador createdAt')
+        .populate('order', 'numeroOrden estado estadoPago')
+        .populate('raffle', 'numeroRonda titulo estadoRonda imagenUrl')
         .sort({ createdAt: -1, _id: -1 })
-        .limit(100)
+        .skip((requestedPage - 1) * safeLimit)
+        .limit(safeLimit)
         .lean();
 }
 
@@ -66,7 +75,7 @@ async function entryForOrder(orderId, userId) {
     if (!rules.validUserId(userId) || !mongoose.isObjectIdOrHexString(String(orderId))) return null;
     return RaffleEntry.findOne({ order: orderId, usuario: userId })
         .populate('order', 'numeroOrden total totalCents createdAt estado estadoPago')
-        .populate('raffle', 'numeroRonda titulo estadoRonda')
+        .populate('raffle', 'numeroRonda titulo estadoRonda imagenUrl')
         .lean();
 }
 
@@ -75,14 +84,16 @@ async function entriesForOrders(userId, orderIds) {
     const ids = orderIds.map((id) => String(id)).filter((id) => mongoose.isObjectIdOrHexString(id));
     if (!ids.length) return [];
     return RaffleEntry.find({ usuario: userId, order: { $in: ids } })
-        .select('order raffle numero ganador montoCompra montoCompraCents createdAt')
-        .populate('raffle', 'numeroRonda titulo estadoRonda')
+        .select('order raffle numero ganador estado anuladaEn motivoAnulacion montoCompra montoCompraCents createdAt')
+        .populate('raffle', 'numeroRonda titulo estadoRonda imagenUrl')
         .limit(100)
         .lean();
 }
 
-async function hasEntries(raffleId) {
-    return Boolean(await RaffleEntry.exists({ raffle: raffleId }));
+async function hasEntries(raffleId, session) {
+    let query = RaffleEntry.exists({ raffle: raffleId });
+    if (session) query = query.session(session);
+    return Boolean(await query);
 }
 
 async function save(raffle, session) {
@@ -110,6 +121,32 @@ async function findEntryForOrder(orderId, session) {
     return query;
 }
 
+async function annulEntryForRefund(orderId, reason, session) {
+    const entry = await findEntryForOrder(orderId, session);
+    if (!entry || entry.estado === 'ANULADA' || entry.ganador) return false;
+
+    const options = session ? { session } : {};
+    const activeRound = await Raffle.updateOne(
+        { _id: entry.raffle, estadoRonda: 'ACTIVA' },
+        { $inc: { revisionEntradas: 1 } },
+        options
+    );
+    if (activeRound.modifiedCount !== 1) return false;
+
+    const result = await RaffleEntry.updateOne(
+        { _id: entry._id, ganador: { $ne: true }, estado: { $ne: 'ANULADA' } },
+        {
+            $set: {
+                estado: 'ANULADA',
+                anuladaEn: new Date(),
+                motivoAnulacion: String(reason || 'Pedido reembolsado').trim().slice(0, 500),
+            },
+        },
+        options
+    );
+    return result.modifiedCount === 1;
+}
+
 async function reserveEntryNumber(raffleId, session) {
     return Raffle.findOneAndUpdate(
         { _id: raffleId, estadoRonda: 'ACTIVA', activo: true, 'ganador.entrada': { $exists: false } },
@@ -125,7 +162,7 @@ async function createEntry(data, session) {
 
 async function pickRandomEntry(raffleId, session) {
     let query = RaffleEntry.aggregate([
-        { $match: { raffle: raffleId } },
+        { $match: { raffle: raffleId, estado: { $ne: 'ANULADA' } } },
         { $sample: { size: 1 } },
         { $project: { _id: 1, usuario: 1, numero: 1 } },
     ]);
@@ -173,21 +210,34 @@ async function adminData(query = {}) {
     const counts = roundIds.length
         ? await RaffleEntry.aggregate([
               { $match: { raffle: { $in: roundIds } } },
-              { $group: { _id: '$raffle', total: { $sum: 1 } } },
+              {
+                  $group: {
+                      _id: '$raffle',
+                      total: { $sum: 1 },
+                      annulled: { $sum: { $cond: [{ $eq: ['$estado', 'ANULADA'] }, 1, 0] } },
+                  },
+              },
           ])
         : [];
-    const countByRound = new Map(counts.map((item) => [String(item._id), item.total]));
+    const countByRound = new Map(counts.map((item) => [String(item._id), item]));
     const roundsWithCounts = rounds.map((round) => ({
         ...round,
-        totalEntries: countByRound.get(String(round._id)) || 0,
+        totalEntries: countByRound.get(String(round._id))?.total || 0,
+        annulledEntries: countByRound.get(String(round._id))?.annulled || 0,
+        eligibleEntries:
+            (countByRound.get(String(round._id))?.total || 0) -
+            (countByRound.get(String(round._id))?.annulled || 0),
     }));
 
     const { page, limit } = adminPagination.requested(query, 10);
     const filter = { raffle: raffle._id };
     const totalItems = await RaffleEntry.countDocuments(filter);
+    const eligibleEntries = await RaffleEntry.countDocuments({ ...filter, estado: { $ne: 'ANULADA' } });
     const pagination = adminPagination.metadata(page, limit, totalItems);
     const entries = await RaffleEntry.find(filter)
-        .select('numero clienteNombre clienteEmail montoCompra montoCompraCents ganador createdAt usuario order')
+        .select(
+            'numero estado anuladaEn motivoAnulacion clienteNombre clienteEmail montoCompra montoCompraCents ganador createdAt usuario order'
+        )
         .populate('usuario', 'nombre email')
         .populate('order', 'numeroOrden total totalCents createdAt')
         .sort({ numero: 1, _id: 1 })
@@ -201,6 +251,8 @@ async function adminData(query = {}) {
         rounds: roundsWithCounts,
         selectedRoundId: String(raffle._id),
         entries,
+        eligibleEntries,
+        annulledEntries: totalItems - eligibleEntries,
         pagination,
     };
 }
@@ -212,6 +264,7 @@ module.exports = {
     findRoundToDraw,
     publicConfig,
     countEntries,
+    countEntriesForUser,
     entriesForUser,
     entryForOrder,
     entriesForOrders,
@@ -219,6 +272,7 @@ module.exports = {
     save,
     finishActiveRound,
     findEntryForOrder,
+    annulEntryForRefund,
     reserveEntryNumber,
     createEntry,
     pickRandomEntry,

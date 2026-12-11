@@ -229,6 +229,11 @@
     color: #28613a;
 }
 
+.raffle-entry-status.is-annulled {
+    background: #eee7e3;
+    color: #66574f;
+}
+
 .raffle-round-history {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

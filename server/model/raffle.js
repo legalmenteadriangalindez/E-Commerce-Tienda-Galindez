@@ -22,6 +22,7 @@ const raffleSchema = new mongoose.Schema(
         },
         imagenUrl: { type: String, default: '' },
         siguienteNumero: { type: Number, min: 1, default: 1 },
+        revisionEntradas: { type: Number, min: 0, default: 0 },
         ganador: {
             entrada: { type: mongoose.Schema.Types.ObjectId, ref: 'raffleentrydb' },
             usuario: { type: mongoose.Schema.Types.ObjectId, ref: 'userdb' },

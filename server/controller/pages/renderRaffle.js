@@ -21,10 +21,19 @@ exports.publicIndex = async (req, res, next) => {
     try {
         const publicRaffle = await raffle.publicConfig();
         const user = req.usuarioActual || req.session.user;
+        const entryLimit = 25;
+        const requestedPage = Math.max(1, Math.min(Number.parseInt(req.query.page, 10) || 1, 100000));
+        const entryTotal = user ? await raffle.countEntriesForUser(user._id) : 0;
+        const entryPages = Math.max(1, Math.ceil(entryTotal / entryLimit));
+        const entryPage = Math.min(requestedPage, entryPages);
+        const entries = user ? await raffle.entriesForUser(user._id, null, entryPage, entryLimit) : [];
         return res.render('client/raffle/index', {
             raffle: publicRaffle,
             totalEntries: publicRaffle ? await raffle.countEntries(publicRaffle._id) : 0,
-            entries: publicRaffle && user ? await raffle.entriesForUser(user._id) : [],
+            entries,
+            entryTotal,
+            entryPage,
+            entryPages,
             user,
         });
     } catch (error) {

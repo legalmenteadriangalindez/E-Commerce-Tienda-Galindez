@@ -13,7 +13,10 @@
       <p><%= paymentMethodCaption(order.metodoPago, order.metodoPagoConfirmado) %>: <strong><%= paymentMethodLabel(shownPaymentMethod) %></strong></p>
       <p>Pago: <strong><%= order.estadoPago %></strong> · Pedido: <strong><%= order.estado %></strong></p>
       <% if (raffleEntry) { %>
-        <p class="raffle-order-number">Rifa ronda #<%= raffleEntry.raffle?.numeroRonda || 'histórica' %>: <strong>número #<%= raffleEntry.numero %></strong></p>
+        <p class="raffle-order-number">
+          <%= raffleEntry.raffle?.titulo || 'Sorteo de regalos' %> · ronda #<%= raffleEntry.raffle?.numeroRonda || 'histórica' %>:
+          <strong>número #<%= raffleEntry.numero %></strong> · <strong><%= raffleEntry.estado === 'ANULADA' ? 'Anulada' : raffleEntry.ganador ? 'Ganadora' : raffleEntry.raffle?.estadoRonda === 'FINALIZADA' ? 'Ronda finalizada' : 'Vigente' %></strong>
+        </p>
       <% } %>
     </article>
   <% }) %>
