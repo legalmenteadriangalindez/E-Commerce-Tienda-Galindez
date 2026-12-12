@@ -1,5 +1,6 @@
 const payments = require('../../business/paymentService');
 const orders = require('../../business/orderService');
+const emailNotifications = require('../../business/emailNotificationService');
 const {
     CommerceError,
     isValidObjectId,
@@ -90,6 +91,19 @@ exports.confirmCash = wrap(async (req, res) => {
     if (req.body.confirmar !== 'si') throw new CommerceError('Confirma que recibiste el dinero.');
     if (!isValidObjectId(req.params.id)) throw new CommerceError('Pedido inválido.');
     const order = await orders.confirmCash(req.params.id, req.session.user._id);
+    if (order.metodoPago === 'CASH_ON_DELIVERY') {
+        try {
+            await emailNotifications.processInvoice(order._id);
+        } catch (error) {
+            console.error(
+                JSON.stringify({
+                    event: 'cash_on_delivery_invoice_dispatch_failed',
+                    order: String(order._id),
+                    message: typeof error.message === 'string' ? error.message.slice(0, 500) : 'Error desconocido',
+                })
+            );
+        }
+    }
     if (order.claveCheckout === `CAJA:${req.session.user._id}:${req.session.claveIdempotenciaCaja}`) {
         req.session.cart = [];
         delete req.session.claveIdempotenciaCaja;

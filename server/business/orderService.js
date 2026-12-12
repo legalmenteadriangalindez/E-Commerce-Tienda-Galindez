@@ -261,7 +261,12 @@ async function confirmCash(id, adminId) {
             )
         )
             throw new commerce.CommerceError('La orden no corresponde a un pedido con pago en efectivo.', 409);
-        if (order.estadoPago === 'PAGADO') return order;
+        if (order.estadoPago === 'PAGADO') {
+            if (order.metodoPago === commerce.PAYMENT_METHODS.CASH_ON_DELIVERY) {
+                await notifications.queueInvoice(order, session);
+            }
+            return order;
+        }
         if (
             order.metodoPago === commerce.PAYMENT_METHODS.CASH_AT_COUNTER &&
             (order.inventario !== 'RESERVADO' || !order.reservaHasta || order.reservaHasta <= new Date())

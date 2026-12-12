@@ -21,21 +21,32 @@ async function buildNotification(event) {
     return notification;
 }
 
-async function processPending(limit = 10) {
+async function processPending(limit = 10, invoiceOrderId = '') {
     const now = new Date();
+    const invoiceKey = invoiceOrderId ? `pedido:${invoiceOrderId}:factura` : '';
+    const staleFilter = {
+        estado: 'ENVIANDO',
+        ultimoIntento: { $lt: new Date(Date.now() - STALE_CLAIM_MS) },
+    };
+    if (invoiceKey) staleFilter.clave = invoiceKey;
     await OrderEmailEvent.updateMany(
-        { estado: 'ENVIANDO', ultimoIntento: { $lt: new Date(Date.now() - STALE_CLAIM_MS) } },
+        staleFilter,
         { $set: { estado: 'FALLIDO', proximoIntento: now, error: 'El envío anterior quedó interrumpido.' } }
     );
 
     let processed = 0;
     while (processed < limit) {
+        const eventFilter = {
+            estado: { $in: ['PENDIENTE', 'FALLIDO'] },
+            intentos: { $lt: MAX_ATTEMPTS },
+            $or: [{ proximoIntento: { $exists: false } }, { proximoIntento: { $lte: now } }],
+        };
+        if (invoiceKey) {
+            eventFilter.clave = invoiceKey;
+            eventFilter.tipo = 'FACTURA_PEDIDO';
+        }
         const event = await OrderEmailEvent.findOneAndUpdate(
-            {
-                estado: { $in: ['PENDIENTE', 'FALLIDO'] },
-                intentos: { $lt: MAX_ATTEMPTS },
-                $or: [{ proximoIntento: { $exists: false } }, { proximoIntento: { $lte: now } }],
-            },
+            eventFilter,
             { $set: { estado: 'ENVIANDO', ultimoIntento: new Date() }, $inc: { intentos: 1 } },
             { sort: { createdAt: 1 }, returnDocument: 'after', lean: true }
         );
@@ -86,4 +97,9 @@ async function processPending(limit = 10) {
     return processed;
 }
 
-module.exports = { MAX_ATTEMPTS, buildNotification, processPending };
+async function processInvoice(orderId) {
+    if (!orderId) return 0;
+    return processPending(1, String(orderId));
+}
+
+module.exports = { MAX_ATTEMPTS, buildNotification, processInvoice, processPending };
