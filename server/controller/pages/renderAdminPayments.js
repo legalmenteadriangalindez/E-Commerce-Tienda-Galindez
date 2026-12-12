@@ -94,7 +94,16 @@ exports.confirmCash = wrap(async (req, res) => {
         req.session.cart = [];
         delete req.session.claveIdempotenciaCaja;
     }
-    req.session.commerceNotice = 'Pago en caja confirmado y venta registrada.';
+    const notice =
+        order.metodoPago === 'CASH_ON_DELIVERY'
+            ? 'Efectivo contra entrega recibido y venta registrada.'
+            : 'Pago en caja confirmado y venta registrada.';
+    if (req.body.returnTo === 'update-order' && order.metodoPago === 'CASH_ON_DELIVERY') {
+        req.session.orderNotice = notice;
+        await saveSession(req);
+        return res.redirect(303, '/update-order?id=' + encodeURIComponent(order._id));
+    }
+    req.session.commerceNotice = notice;
     await saveSession(req);
     res.redirect(303, '/admin/payments?order=' + order._id);
 });

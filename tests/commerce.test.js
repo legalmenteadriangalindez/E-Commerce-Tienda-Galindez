@@ -629,6 +629,28 @@ test(
             );
             assert.equal(String(completed.comprobanteEntrega.mediaId), '507f1f77bcf86cd799439011');
         });
+        await t.test('el administrador confirma contraentrega y conserva un solo registro al repetir', async () => {
+            await reset(10);
+            const order = await make(app.users.owner, 1, randomUUID(), {
+                body: { ...body, metodoPago: 'CASH_ON_DELIVERY' },
+            });
+            const confirmed = await commerce.confirmCash(order.id, app.users.admin.id);
+            assert.equal(confirmed.estado, 'PAGADA');
+            assert.equal(confirmed.estadoPago, 'PAGADO');
+            assert.equal(String(confirmed.confirmadoPor), String(app.users.admin.id));
+            assert.ok(confirmed.pagoConfirmadoEn instanceof Date);
+            assert.equal((await app.Product.findById(app.product._id)).stock, 9);
+            assert.equal(await Sale.countDocuments({ order: order._id, estadoPago: 'PAGADO' }), 1);
+            assert.equal(await InventoryMovement.countDocuments({ pedido: order._id, tipo: 'VENTA' }), 1);
+            assert.equal(await RaffleEntry.countDocuments({ order: order._id }), 1);
+            assert.equal(await EmailEvent.countDocuments({ clave: 'pedido:' + order._id + ':factura' }), 1);
+
+            await commerce.confirmCash(order.id, app.users.admin.id);
+            assert.equal((await app.Product.findById(app.product._id)).stock, 9);
+            assert.equal(await Sale.countDocuments({ order: order._id }), 1);
+            assert.equal(await InventoryMovement.countDocuments({ pedido: order._id, tipo: 'VENTA' }), 1);
+            assert.equal(await RaffleEntry.countDocuments({ order: order._id }), 1);
+        });
         await t.test('contra entrega reserva inventario y exige confirmar efectivo al entregar', async () => {
             await reset(10);
             const order = await make(app.users.owner, 2, randomUUID(), {

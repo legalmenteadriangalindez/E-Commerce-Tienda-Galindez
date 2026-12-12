@@ -34,7 +34,55 @@
       <%- include('../../include/order/partials/actions') %>
     </form>
   </div>
+  <% if (order.metodoPago === 'CASH_ON_DELIVERY') { %>
+    <% const canConfirmCodCash =
+      typeof can === 'function' &&
+      can('payments:manage') &&
+      order.estadoPago === 'PENDIENTE' &&
+      ['PENDIENTE', 'PREPARANDO', 'ENVIADA'].includes(order.estado) &&
+      ['RESERVADO', 'CONFIRMADO'].includes(order.inventario); %>
+    <section class="form-card ui-card ui-card--form order-form-card order-cash-confirm-card" aria-labelledby="cash-payment-title">
+      <div class="form-section">
+        <h2 id="cash-payment-title">Pago contraentrega en efectivo</h2>
+        <p role="status" aria-live="polite">
+          Estado del efectivo:
+          <% if (order.estadoPago === 'PAGADO') { %>
+            <strong class="text-success">Recibido</strong>
+          <% } else if (order.estadoPago === 'PENDIENTE') { %>
+            <strong class="text-warning">Pendiente de recepción</strong>
+          <% } else { %>
+            <strong><%= order.estadoPago %></strong>
+          <% } %>
+        </p>
+        <p>Valor del pedido: <strong><%= formatCOP(order.totalCents, order.total) %></strong></p>
+        <% if (order.estadoPago === 'PAGADO' && order.pagoConfirmadoEn) { %>
+          <small>Confirmado el <%= new Date(order.pagoConfirmadoEn).toLocaleString('es-CO') %>.</small>
+        <% } %>
+        <% if (canConfirmCodCash) { %>
+          <form
+            action="/admin/payments/<%= order._id %>/confirm-cash"
+            method="post"
+            class="order-cash-confirm-form"
+            data-cash-confirm
+            data-order-number="<%= order.numeroOrden || order._id %>"
+            data-order-total="<%= formatCOP(order.totalCents, order.total) %>"
+          >
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="returnTo" value="update-order">
+            <label class="form-check order-cash-confirm-check">
+              <input class="form-check-input" type="checkbox" name="confirmar" value="si" required>
+              <span class="form-check-label">Confirmo que recibí en efectivo el valor completo de este pedido.</span>
+            </label>
+            <div class="form-actions">
+              <button class="admin-button admin-button--primary" type="submit">Confirmar efectivo recibido</button>
+            </div>
+          </form>
+        <% } %>
+      </div>
+    </section>
+  <% } %>
 </div>
 
 <script nonce="<%= cspNonce %>" src="/js/order-cancel-confirm.js" defer></script>
+<script nonce="<%= cspNonce %>" src="/js/order-cash-confirm.js" defer></script>
 <%- include('../../include/_footerAdmin') %>
